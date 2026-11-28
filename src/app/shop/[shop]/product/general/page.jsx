@@ -15,14 +15,14 @@ export default async function GeneralStockPage({ params }) {
   let rows;
   try {
     await connectToDB();
+    const stockPath = `$sizes_all.${shop}`;
     rows = await Product.aggregate([
-      { $unwind: "$total" },
-      { $match: { "total.shop": { $in: [shop, String(shop)] } } },
+      { $unwind: stockPath },
       {
         $group: {
           _id: { $convert: { input: "$price", to: "double", onError: null, onNull: null } },
           quantity: {
-            $sum: { $convert: { input: "$total.q", to: "double", onError: 0, onNull: 0 } },
+            $sum: { $convert: { input: `${stockPath}.q`, to: "int", onError: 0, onNull: 0 } },
           },
         },
       },

@@ -19,6 +19,7 @@ const ShopMenuPage = () => {
           <S.MenuButton onClick={() => router.push(`/shop/catalog`)}>КАТАЛОГИ</S.MenuButton>
           <S.MenuButton onClick={() => router.push(`/shop/photo`)}>ФОТО</S.MenuButton>
           <S.MenuButton onClick={() => router.push(`/shop/${shop}/product/general`)}>ЗАЛИШКИ ЗВІТ</S.MenuButton>
+          <S.MenuButton onClick={() => router.push(`/shop/${shop}/product/errors`)}>Залишки не сходяться</S.MenuButton>
        </S.MenuList>
     </section>
     )

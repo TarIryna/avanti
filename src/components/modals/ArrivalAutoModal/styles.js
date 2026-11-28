@@ -8,11 +8,13 @@ export const Container = styled.div`
   height: min(780px, calc(100vh - 60px));
   background: rgb(229, 229, 229);
   border-radius: 16px;
+  overflow-y: auto;
 
   ${media.mobile} {
     width: 100vw;
     height: 100dvh;
     border-radius: 0;
+
   }
 `;
 

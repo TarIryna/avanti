@@ -50,18 +50,17 @@ export const GET = async (request, { params }) => {
   try {
     await connectToDB();
 
-    // Use the same per-shop stock as operations and the product page.
-    const stockPath = `sizes_all.${shop}`;
     const result = await Product.aggregate([
-      { $unwind: `$${stockPath}` },
+      { $unwind: "$total" },
+      { $match: { "total.shop": { $in: [shop, String(shop)] } } },
       {
         $group: {
           _id: null,
           grandTotal: {
             $sum: {
               $convert: {
-                input: `$${stockPath}.q`,
-                to: "int",
+                input: "$total.q",
+                to: "double",
                 onError: 0,
                 onNull: 0,
               },
