@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Cart from "@/models/cart";
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 
 // ========================
 // GET /api/cart?userId=...
@@ -15,7 +16,7 @@ export async function GET(req) {
     if (!userId) return NextResponse.json({ items: [] }, { status: 400 });
 
     const cart = await Cart.findOne({ creator: userId, status: "new" })
-  .populate({ path: "items.product", strictPopulate: false });
+  .populate({ path: "items.product", select: publicProductProjection, strictPopulate: false });
 
     return NextResponse.json({ items: cart ? cart.items : [] }, { status: 200 });
   } catch (error) {

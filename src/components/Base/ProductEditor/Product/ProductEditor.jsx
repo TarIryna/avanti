@@ -62,7 +62,7 @@ const onChangeCode = async (e) => {
   const code = watch("code");
 
   try {
-    const res = await fetch(`/api/product/${code}`);
+    const res = await fetch(`/api/product/${code}?scope=base`);
     
     // Если бэкенд возвращает 404 или null
     if (!res.ok) {

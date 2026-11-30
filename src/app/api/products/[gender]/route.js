@@ -1,5 +1,6 @@
 import { getGender, getTypeId } from "@/data/getData";
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
 
 export const GET = async (request, { params }) => {
@@ -31,6 +32,7 @@ export const GET = async (request, { params }) => {
     if (isSale) query.price2 = { $exists: true, $ne: null };
 
     const products = await Product.find(query)
+      .select(publicProductProjection)
       .limit(limit)
       .skip((page - 1) * limit);
 
@@ -47,13 +49,13 @@ export const POST = async (request, { params }) => {
     if (params.gender === "bags") {
       const product = await Product.find({
         type: 3,
-      }).limit(24);
+      }).select(publicProductProjection).limit(24);
       if (!product) return new Response("Product Not Found", { status: 404 });
       return new Response(JSON.stringify(product), { status: 200 });
     } else {
       const product = await Product.find({
         gender: getGender(params?.gender),
-      }).limit(24);
+      }).select(publicProductProjection).limit(24);
       if (!product) return new Response("Product Not Found", { status: 404 });
       return new Response(JSON.stringify(product), { status: 200 });
     }

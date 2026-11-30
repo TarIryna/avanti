@@ -1,5 +1,6 @@
 //api>product>update>route.js
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
 import { applyDefectStockChange, validateDefectStock } from "@/utils/defectStock";
 
@@ -15,7 +16,8 @@ export const PUT = async (request) => {
     await connectToDB();
 
     // 1. Находим товар по штрихкоду
-    const product = await Product.findOne({ $or: [{ code }, { barcodes: { $in: [code] } }] });
+    const product = await Product.findOne({ $or: [{ code }, { barcodes: { $in: [code] } }] })
+      .select(publicProductProjection);
 
     // 2. ИСПРАВЛЕНО: Проверяем существование товара СРАЗУ, до манипуляций с ним
     if (!product) {

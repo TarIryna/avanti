@@ -1,3 +1,5 @@
+import { baseEmails } from "@/data/emails";
+import { getSectionAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
 import { getProductCodeMatch, getProductPairCountMatch } from "@/helpers/productRevalueMatch";
@@ -6,6 +8,10 @@ export const dynamic = "force-dynamic";
 
 // Изменяем на POST, так как GET не умеет принимать тело запроса request.json()
 export const POST = async (request) => {
+  if (await getSectionAccess(baseEmails) !== "allowed") {
+    return new Response(null, { status: 403 });
+  }
+
   try {
     await connectToDB();
 

@@ -1,9 +1,15 @@
+import { baseEmails } from "@/data/emails";
+import { getSectionAccess } from "@/lib/sectionAccess";
 import { connectToDB } from "@/utils/database"; // Замените на ваш путь к БД
 import Product from "@/models/product";         // Замените на ваш путь к моделям
 import Invoice from "@/models/invoice";
 import Operation from "@/models/operation";
 
 export const GET = async (request, { params }) => {
+  if (await getSectionAccess(baseEmails) !== "allowed") {
+    return new Response(null, { status: 403 });
+  }
+
   const barcode = params.id;
 
   try {

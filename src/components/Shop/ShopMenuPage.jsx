@@ -1,3 +1,5 @@
+"use client";
+
 import * as S from './styles'
 import { shopMenuData } from './data'
 import MenuItem from './MenuItem'

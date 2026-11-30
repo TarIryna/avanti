@@ -1,15 +1,24 @@
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
+import { baseEmails } from "@/data/emails";
+import { getSectionAccess } from "@/lib/sectionAccess";
 import { connectToDB } from "@/utils/database";
 
 export const dynamic = "force-dynamic";
 
 export const GET = async (request, { params }) => {
+  const isBaseRequest = new URL(request.url).searchParams.get("scope") === "base";
+  if (isBaseRequest && await getSectionAccess(baseEmails) !== "allowed") {
+    return new Response(null, { status: 403 });
+  }
+
   const code = params.id.trim()
   try {
     await connectToDB();
-    const product = await Product.findOne({
+    const query = Product.findOne({
       $or: [{ barcodes: code }, { code }]
     });
+    const product = await (isBaseRequest ? query : query.select(publicProductProjection));
     return new Response(JSON.stringify(product), {
       status: 200,
       headers: {
@@ -24,6 +33,10 @@ export const GET = async (request, { params }) => {
 
 
 export const PUT = async (request, { params }) => {
+  if (await getSectionAccess(baseEmails) !== "allowed") {
+    return new Response(null, { status: 403 });
+  }
+
   try {
     await connectToDB();
 

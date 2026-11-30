@@ -1,0 +1,113 @@
+.shop {
+  max-width: 900px;
+}
+
+.shop h1 {
+  margin: 18px 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.controls {
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+
+.controls label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.controls select,
+.controls input[type="date"] {
+  max-width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid grey;
+  border-radius: 12px;
+  background: white;
+}
+
+.orders {
+  display: grid;
+  gap: 10px;
+}
+
+.order {
+  padding: 12px;
+  border: 1px solid #d9dde3;
+  border-radius: 12px;
+  background: white;
+}
+
+.order summary {
+  cursor: pointer;
+}
+
+.order summary span {
+  display: inline-block;
+  margin-left: 10px;
+}
+
+.order p,
+.order ul {
+  margin: 10px 0 0;
+}
+
+.items {
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-top: 1px solid #d9dde3;
+}
+
+.items small {
+  display: block;
+}
+
+.items .saleItem {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  justify-content: start;
+  align-items: start;
+}
+
+.itemPhoto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f1f3f5;
+}
+
+.itemPhoto img {
+  object-fit: contain;
+}
+
+.itemDetails {
+  overflow-wrap: anywhere;
+}
+
+.saleItem > label {
+  grid-column: 2;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}

@@ -1,4 +1,5 @@
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,7 @@ export const GET = async () => {
 
     const products = await Product.find({ 
       updatedAt: { $gte: startOfTwoDaysAgo } 
-    });
+    }).select(publicProductProjection);
 
     return new Response(JSON.stringify(products), { 
       status: 200,

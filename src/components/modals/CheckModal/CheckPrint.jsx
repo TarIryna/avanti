@@ -26,7 +26,7 @@ const CheckPrint = create(({ id, data, type, resetCheck }) => {
   return (
     <ReactModal id={id} closeOnClickOutside={false}>
       {/* Передаем имя класса в стили, чтобы изолировать чек от скрытия */}
-      <S.PrintGlobalStyles/>
+      <S.PrintGlobalStyles containerClass="pos-receipt-print" />
       
       {/* Добавляем класс pos-receipt-print */}
       <S.PrintContainer className="pos-receipt-print">

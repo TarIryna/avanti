@@ -41,6 +41,8 @@ const OperationSchema = new Schema(
     sourceOperationId: {
       type: String,
     },
+    orderSource: String,
+    externalOrderId: String,
     type: {
       type: Number,
       default: 1

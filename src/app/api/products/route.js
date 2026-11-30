@@ -1,4 +1,5 @@
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
 
 import { getParams } from "@/utils/getParams";
@@ -18,6 +19,7 @@ export const GET = async (request, { params }) => {
     if (page > 1) {
       const total = await Product.find({ season }).count();
       const products = await Product.find({ season })
+        .select(publicProductProjection)
         .sort(sortParam)
         .limit(limit)
         .skip((page - 1) * limit);
@@ -25,6 +27,7 @@ export const GET = async (request, { params }) => {
     } else {
       const total = await Product.find({ season }).count();
       const products = await Product.find({ season })
+        .select(publicProductProjection)
         .sort(sortParam)
         .limit(limit);
       result = { total, products };
@@ -43,7 +46,7 @@ export const POST = async (request, { params }) => {
       gender: result?.gender,
       season: result?.season,
       view: result?.view,
-    }).limit(36);
+    }).select(publicProductProjection).limit(36);
     if (!product) return new Response("Product Not Found", { status: 404 });
 
     return new Response(JSON.stringify(product), { status: 200 });

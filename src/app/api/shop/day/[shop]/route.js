@@ -1,4 +1,5 @@
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import Operation from "@/models/operation";
 import { connectToDB } from "@/utils/database";
 import Spending from "@/models/spendings";
@@ -77,7 +78,7 @@ export const GET = async (request, { params }) => {
         $lt: end,
       }
     })
-    .populate("product") // 🌟 Теперь Mongoose найдет модель Product в памяти и подставит данные
+    .populate("product", publicProductProjection)
     .sort({ createdAt: -1 });
 
     const spendings = await Spending.find({

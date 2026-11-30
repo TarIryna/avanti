@@ -1,4 +1,5 @@
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import Label from "@/models/label";
 import { connectToDB } from "@/utils/database";
 
@@ -21,7 +22,8 @@ export const GET = async (request) => {
             : { $or: [{ shop: shopId }, { shop: 0 }, { shop: { $exists: false } }, { shop: null }] };
       const labelRecords = await Label.find(filter, { code: 1, shop: 1, _id: 0 }).lean();
       const codes = labelRecords.map(({ code }) => String(code));
-      const products = await Product.find({ code: { $in: codes.map(Number) } }).lean();
+      const products = await Product.find({ code: { $in: codes.map(Number) } })
+        .select(publicProductProjection).lean();
       const productsByCode = new Map(products.map((product) => [String(product.code), product]));
       const labels = labelRecords
         .map(({ code, shop }) => {

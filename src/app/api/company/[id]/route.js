@@ -1,3 +1,5 @@
+import { baseEmails } from "@/data/emails";
+import { getSectionAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Invoice from "@/models/invoice";
@@ -9,6 +11,10 @@ import { companies } from "@/data/companies";
 import Product from "@/models/product"; 
 
 export const GET = async (req, { params }) => {
+  if (await getSectionAccess(baseEmails) !== "allowed") {
+    return new Response(null, { status: 403 });
+  }
+
   try {
     await connectToDB();
 

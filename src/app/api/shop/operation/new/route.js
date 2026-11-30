@@ -6,6 +6,8 @@ import Label from "@/models/label";
 import Barcodes from "@/models/barcodes";
 import { connectToDB } from "@/utils/database";
 
+class InsufficientDispatchStock extends Error {}
+
 export const POST = async (request) => {
   const { client, items, terminal, shop, type, addBarcodes = false } = await request.json();
   const isSalePrice = type === OPERATION_TYPE.SALE || type === OPERATION_TYPE.RETURN;
@@ -29,7 +31,7 @@ export const POST = async (request) => {
   const isInternetSale = isSale && isInternetShop; // Финальная продажа интернет-заказа
 
   try {
-    await connectToDB();
+    const db = await connectToDB();
     if (isDecrease && items.some((item) => !Number.isInteger(Number(item.destination)) || Number(item.destination) < 1)) {
       return Response.json({ success: false, error: "Для списання потрібно вказати призначення" }, { status: 400 });
     }
@@ -46,6 +48,7 @@ export const POST = async (request) => {
         }
       }
     }
+    const isRozetkaDispatch = (item) => isDecrease && Number(item.destination) === 4 && shopKey !== "4";
     const lastRate = await Rate.findOne().sort({ timestamp: -1 });
     const rate = lastRate?.rate ?? 45;
     
@@ -56,15 +59,17 @@ export const POST = async (request) => {
       0
     ) : 0;
 
-    const operations = await Promise.all(
-      items.map(async (item) => {
+    const processItem = async (item, session = null) => {
+        const dispatchToRozetka = isRozetkaDispatch(item);
         const itemTotal = isSalePrice ? item.salePrice * (item.quantity || 1) : 0;
 
         const terminalPart = isSalePrice && terminal && totalSum > 0
           ? Math.round((itemTotal / totalSum) * terminal)
           : 0;
 
-        const product = await Product.findOne({ code: item.code });
+        const productQuery = Product.findOne({ code: item.code });
+        const product = await (session ? productQuery.session(session) : productQuery);
+        if (!product && dispatchToRozetka) throw new InsufficientDispatchStock();
 
         // Множитель количества для записи в историю операций
         const multiplier = [OPERATION_TYPE.SALE, OPERATION_TYPE.DECREASE, OPERATION_TYPE.TRANSIT].includes(type) ? -1 : 1;
@@ -73,6 +78,18 @@ export const POST = async (request) => {
         if (product) {
           const sizesAll = product.get("sizes_all");
           const sizes = product.get("sizes");
+          if (dispatchToRozetka) {
+            const neededBySize = new Map();
+            for (const { size, q } of item.size) {
+              const quantity = Number(q);
+              if (!Number.isSafeInteger(quantity) || quantity < 1) throw new InsufficientDispatchStock();
+              neededBySize.set(size, (neededBySize.get(size) ?? 0) + quantity);
+            }
+            for (const [size, needed] of neededBySize) {
+              const available = sizesAll[shopKey]?.find((entry) => entry.size === size)?.q ?? 0;
+              if (!(available >= needed)) throw new InsufficientDispatchStock();
+            }
+          }
 
           // --- 1. ГЛОБАЛЬНЫЙ МАССИВ SIZES (ОБЩИЙ ОСТАТОК НА САЙТЕ) ---
           for (const itemSize of item.size) {
@@ -140,6 +157,16 @@ export const POST = async (request) => {
             }
 
             // Д) Списание (DECREASE) — снимаем из магазина, временно кладем на склад транзита "3"
+            else if (dispatchToRozetka) {
+              const moved = Number(itemSize.q);
+              sizeObj.q -= moved;
+              const catalogSize = sizes.find((entry) => entry.size === itemSize.size);
+              if (catalogSize) catalogSize.q = Math.max(0, catalogSize.q - moved);
+              sizesAll["4"] ??= [];
+              const transitSize = sizesAll["4"].find((entry) => entry.size === itemSize.size);
+              if (transitSize) transitSize.q = Number(transitSize.q ?? 0) + moved;
+              else sizesAll["4"].push({ size: itemSize.size, q: moved });
+            }
             else if (isDecrease) {
               if (sizeObj) sizeObj.q = Math.max(0, sizeObj.q - itemSize.q);
 
@@ -185,7 +212,7 @@ export const POST = async (request) => {
 
           product.markModified("sizes_all");
           product.markModified("sizes");
-          await product.save();
+          await product.save(session ? { session } : undefined);
         } else {
           console.warn(`ВНИМАНИЕ: Товар с кодом ${item.code} не найден при создании операции ${type}`);
         }
@@ -223,13 +250,25 @@ export const POST = async (request) => {
           comment: autoComment,
           staff: item.staff ?? null
         };
-      })
-    );
+    };
 
-    await Operation.insertMany(operations);
+    if (items.some(isRozetkaDispatch)) {
+      // Only decrease operations enter this path. Apply each item sequentially in one transaction.
+      await db.connection.transaction(async (session) => {
+        const operations = [];
+        for (const item of items) operations.push(await processItem(item, session));
+        await Operation.insertMany(operations, { session });
+      });
+    } else {
+      const operations = await Promise.all(items.map((item) => processItem(item)));
+      await Operation.insertMany(operations);
+    }
     return new Response(JSON.stringify({ success: true }), { status: 201 });
 
   } catch (error) {
+    if (error instanceof InsufficientDispatchStock) {
+      return Response.json({ success: false, error: "Недостатньо пар для списання на Rozetka." }, { status: 409 });
+    }
     console.error("POST /api/operation error:", error);
     return new Response("Failed to create operations", { status: 500 });
   }

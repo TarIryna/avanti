@@ -4,6 +4,8 @@ import { verifyPassword } from "@/helpers/verifyPassword";
 import User from "@/models/user";
 import { connectToDB } from "@/utils/database";
 
+const sessionMaxAge = 400 * 24 * 60 * 60;
+
 export const authOptions = {
   providers: [
     GoogleProvider({
@@ -39,7 +41,8 @@ export const authOptions = {
     }),
   ],
 
-  session: { strategy: "jwt" },
+  session: { strategy: "jwt", maxAge: sessionMaxAge },
+  jwt: { maxAge: sessionMaxAge },
   useSecureCookies: true,
   trustHost: true,
 

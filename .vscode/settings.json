@@ -2,5 +2,7 @@
   "javascript.suggest.autoImports": true,
   "javascript.suggest.paths": true,
   "javascript.preferences.importModuleSpecifier": "non-relative",
-  "typescript.suggest.autoImports": true
+  "typescript.suggest.autoImports": true,
+  "typescript.tsdk": "node_modules\\.pnpm\\typescript@5.9.2\\node_modules\\typescript\\lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true
 }

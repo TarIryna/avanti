@@ -1,4 +1,5 @@
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const GET = async (request) => {
     // Codes and barcodes can contain letters as well as digits.
     const exact = await Product.findOne({
       $or: [{ code: query }, { barcodes: query }],
-    }).lean();
+    }).select(publicProductProjection).lean();
     if (exact) return Response.json({ products: [exact] });
 
     const words = query.split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -23,7 +24,7 @@ export const GET = async (request) => {
           [field]: { $regex: word, $options: "i" },
         })),
       })),
-    }).sort({ code: 1, _id: 1 }).limit(50).lean();
+    }).select(publicProductProjection).sort({ code: 1, _id: 1 }).lean();
 
     return Response.json({ products });
   } catch (error) {

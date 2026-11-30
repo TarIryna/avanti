@@ -125,6 +125,8 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
           setProduct(null);
           reset();
           onSuccess?.();
+        } else if (result.error) {
+          toast.error(result.error);
         }
     }
 

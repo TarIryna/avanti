@@ -134,6 +134,13 @@ export const CheckInfoContainer = styled.div`
     font-size: ${({ isSmall }) => (isSmall ? '10px' : '14px')};
     margin-bottom: 10px;
 
+  @media print {
+    .pos-receipt-print & {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+  }
+
   @media screen and (max-width: 767px) {
     max-width: 100%; width: auto; overflow-wrap: anywhere;
   }
@@ -141,10 +148,23 @@ export const CheckInfoContainer = styled.div`
 
 export const CheckText = styled.div`
     ${({bold}) => (bold && 'font-weight: 600;')}
+
+    @media print {
+      .pos-receipt-print & {
+        color: #000;
+        font-weight: 700;
+      }
+    }
 `
 
 export const Uplined = styled.span`
     text-decoration: line-through red 1px;
+
+    @media print {
+      .pos-receipt-print & {
+        text-decoration-color: currentColor;
+      }
+    }
 `
 
 export const CheckImageContainer = styled.div`

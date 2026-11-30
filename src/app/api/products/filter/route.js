@@ -1,4 +1,5 @@
 import Product from "@/models/product";
+import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
 import { getSortParam } from "@/helpers/getSortParam";
 import { getSeasonPriorityByDate } from "@/helpers/getSortParam";
@@ -162,6 +163,7 @@ const pipeline = [
         { $sort: finalSort },      // сортировка
         { $skip: (page - 1) * limit },
         { $limit: limit },
+        { $project: publicProductProjection },
       ],
       meta: [
         { $count: "total" },       // ❗ ОБЩЕЕ количество

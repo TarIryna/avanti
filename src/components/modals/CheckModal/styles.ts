@@ -218,6 +218,11 @@ export const Links = styled.div`
   font-weight: 500;
   text-align: center;
   margin-top: 4px;
+
+  @media print {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
 `;
 
 export const Grid = styled.div`

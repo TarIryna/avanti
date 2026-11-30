@@ -14,6 +14,7 @@ const nextConfig = {
       "i.ibb.co",
       "ibb.co",
       "pricecreator.rozetka.com.ua",
+      "images.prom.ua",
       "res.cloudinary.com",
       "res-console.cloudinary.com"
     ],
