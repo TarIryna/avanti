@@ -1,4 +1,4 @@
-import Product from "@/models/product";
+import { getShopStockByPrice } from "@/lib/shopStock";
 import { publicProductProjection } from "@/lib/productProjection";
 import Operation from "@/models/operation";
 import { connectToDB } from "@/utils/database";
@@ -51,25 +51,7 @@ export const GET = async (request, { params }) => {
   try {
     await connectToDB();
 
-    const result = await Product.aggregate([
-      { $unwind: "$total" },
-      { $match: { "total.shop": { $in: [shop, String(shop)] } } },
-      {
-        $group: {
-          _id: null,
-          grandTotal: {
-            $sum: {
-              $convert: {
-                input: "$total.q",
-                to: "double",
-                onError: 0,
-                onNull: 0,
-              },
-            },
-          },
-        },
-      },
-    ]);
+    const { total } = await getShopStockByPrice(shop);
 
     const operations = await Operation.find({
       shop,
@@ -89,9 +71,7 @@ export const GET = async (request, { params }) => {
       }
     }).sort({ createdAt: -1 });
 
-    const totalQuantity = result.length > 0 ? result[0].grandTotal : 0;
-
-    return new Response(JSON.stringify({ shop, total: totalQuantity, operations, spendings }), { status: 200 });
+    return new Response(JSON.stringify({ shop, total, operations, spendings }), { status: 200 });
   } catch (error) {
     console.error("Ошибка при подсчете общего количества:", error);
     return new Response(JSON.stringify({ error: "Failed to calculate grand total" }), { status: 500 });

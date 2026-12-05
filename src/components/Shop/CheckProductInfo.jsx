@@ -22,6 +22,14 @@ const CheckProductInfo = ({data, isImage, isSmall, setDiscount, setComment, onRe
         setDiscount(discount, index)
     }
 
+    if (data.giftBarcode) {
+        return <S.CheckInfoContainer isSmall={isSmall}>
+            <S.CheckText>Подарунковий сертифікат · {data.code}</S.CheckText>
+            <S.CheckText bold>{data.salePrice} грн</S.CheckText>
+            {onRemove && <Button type="button" onClick={() => onRemove(index)}>Видалити товар з чека</Button>}
+        </S.CheckInfoContainer>;
+    }
+
     return data.size.map((item, sizeIndex) => (
         <S.CheckInfoContainer key={item.size} isSmall={isSmall}>
             <S.CheckText>Код товару: {data.code}</S.CheckText>

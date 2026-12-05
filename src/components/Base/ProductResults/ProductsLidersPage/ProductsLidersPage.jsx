@@ -173,6 +173,7 @@ const ProductsLidersPage = () => {
               <th>Код</th>
               <th>Марка</th>
               <th>Модель</th>
+              <th>Закупівля за пару, USD</th>
               <th>Витрати, USD</th>
               <th>Виручка, USD</th>
               <th>Отримано, пар</th>
@@ -187,6 +188,9 @@ const ProductsLidersPage = () => {
               const start = asNumber(product.start);
               const revenue = asNumber(product.res);
               const totalGot = asNumber(product.totalGot);
+              const purchasePrice = product.start != null && product.start !== "" && Number.isFinite(Number(product.start)) && totalGot > 0
+                ? start / totalGot
+                : null;
               const sold = asNumber(product.pop);
               const result = asNumber(product.activityResult ?? revenue - start);
               const sellThrough = totalGot ? (sold / totalGot) * 100 : 0;
@@ -203,6 +207,7 @@ const ProductsLidersPage = () => {
                   <td>{product.code}</td>
                   <td>{vendors.find(({ id }) => Number(id) === Number(product.vendor))?.name || ""}</td>
                   <td>{product.model || product.name || ""}</td>
+                  <td>{purchasePrice?.toFixed(2) ?? "—"}</td>
                   <td>{start.toFixed(2)}</td>
                   <td>{revenue.toFixed(2)}</td>
                   <td>{totalGot}</td>
@@ -216,7 +221,7 @@ const ProductsLidersPage = () => {
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={4}>Разом</td>
+              <td colSpan={5}>Разом</td>
               <td>{totals.cost.toFixed(2)}</td>
               <td>{totals.revenue.toFixed(2)}</td>
               <td>{totals.received}</td>

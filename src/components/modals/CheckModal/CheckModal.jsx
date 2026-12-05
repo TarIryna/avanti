@@ -134,7 +134,8 @@ const CheckModal = create(({ id, check, type, resetCheck }) => {
 
     try {
       await sendOperation(payload);
-      if (isPrint) showPrint({ data: payload, type, resetCheck });
+      if (type === OPERATION_TYPE.RETURN) resetCheck?.();
+      if (isPrint) showPrint({ data: payload, type, resetCheck: type === OPERATION_TYPE.SALE ? resetCheck : undefined });
       remove();
     } catch (error) {
       toast.error(error.message || 'Не вдалося зберегти операцію');

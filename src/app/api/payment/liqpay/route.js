@@ -2,6 +2,7 @@ import Order from "@/models/order";
 import { connectToDB } from "@/utils/database";
 import { getLiqPayKeys, readLiqPayCallback } from "@/utils/liqpay";
 import { PAYMENT_METHODS } from "@/constants/payment";
+import { applyGiftPayment } from "@/lib/giftPurchases";
 
 export const POST = async (request) => {
   const keys = getLiqPayKeys();
@@ -19,6 +20,11 @@ export const POST = async (request) => {
   }
 
   if (!keys.sandbox && status === "sandbox") return new Response(null, { status: 400 });
+  if (order_id.startsWith("gift_")) {
+    const db = await connectToDB();
+    await applyGiftPayment(db, payment, keys.sandbox);
+    return new Response(null, { status: 200 });
+  }
   const isPaid = status === "success" || (keys.sandbox && status === "sandbox");
   const isFailed = status === "failure" || status === "error";
   const update = {

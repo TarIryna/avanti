@@ -18,7 +18,7 @@ const CheckPrint = create(({ id, data, type, resetCheck }) => {
       
       return () => clearTimeout(printTimeout);
     }
-    resetCheck()
+    resetCheck?.()
   }, [visible, hide]);
 
   const title = type === OPERATION_TYPE.RETURN ? "Чек повернення" : "Чек продажу"; 
@@ -32,8 +32,8 @@ const CheckPrint = create(({ id, data, type, resetCheck }) => {
       <S.PrintContainer className="pos-receipt-print">
         <S.CheckTitle>{title}</S.CheckTitle>
         {data.client && <S.TextCheck>{`КЛІЄНТ: ${data.client.phone} ${data.client.name} ${data.client.discount}%`}</S.TextCheck>}
-        {!!data.items?.length && data.items.map(item => (
-          <CheckProductInfo key={item.code} isSmall data={item}/>
+        {!!data.items?.length && data.items.map((item, index) => (
+          <CheckProductInfo key={`${item.code}-${index}`} isSmall data={item}/>
         ))}
         <S.Devider/>
         {!!data.items?.length && <S.TextCheck>Всього: {data.total} грн</S.TextCheck>}

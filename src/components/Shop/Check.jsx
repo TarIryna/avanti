@@ -26,7 +26,7 @@ const Check = ({check, type=OPERATION_TYPE.SALE, setDiscount, setComment, onRemo
     const onClick = () => {
         const checkData = {...check, total, shop}
             showCheck({check: checkData, type, resetCheck});
-            reset()
+            reset?.()
     };
 
  return (

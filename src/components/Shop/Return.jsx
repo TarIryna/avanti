@@ -2,7 +2,7 @@
 import useShopProductSearch from "@/hooks/useShopProductSearch";
 import * as S from './styles'
 import { Input } from '../ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FormProvider, useForm } from "react-hook-form";
 import Description from './Description';
 import Check from './Check';
@@ -11,6 +11,7 @@ import { useParams } from "next/navigation";
 import SaleCard from './ShopCard/SaleCard';
 import HeadButtons from './HeadButtons';
 import { OPERATION_TYPE } from '@/constants/constants';
+import { giftBarcodeRequired, isGiftBarcode, isGiftProduct } from "@/lib/gifts";
 
 const ReturnPage = () => {
   const params = useParams();
@@ -18,6 +19,8 @@ const ReturnPage = () => {
   const searchProduct = useShopProductSearch();
   const [check, setCheck] = useState({client: null, items: []})
   const [product, setProduct] = useState(null)
+  const scanRequest = useRef(null);
+  useEffect(() => () => scanRequest.current?.abort(), []);
   
   const methods = useForm({
   defaultValues: {
@@ -39,7 +42,9 @@ useEffect(() => {
     return
   }
   if (check.client){
-    check.items.map(item => item.salePrice = salePrice(item, check.client))
+    check.items.forEach(item => {
+      if (!item.giftBarcode) item.salePrice = salePrice(item, check.client);
+    });
   }
 }, [check?.client])
 
@@ -101,8 +106,55 @@ const addToCheck =  (size) => {
 const onChangeCode = async (e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
-    await searchProduct({ value: watch("code"),
-      onClear: () => { setProduct(null); }, onResult: setProduct });
+    const barcode = String(watch("code") ?? "").trim();
+    scanRequest.current?.abort();
+    const controller = new AbortController();
+    scanRequest.current = controller;
+    setProduct(null);
+    if (isGiftProduct(barcode)) {
+      toast.error(giftBarcodeRequired);
+      return;
+    }
+    try {
+      if (isGiftBarcode(barcode)) {
+        const response = await fetch("/api/shop/gifts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ barcode }),
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          const { code, images, amount } = await response.json();
+          if (controller.signal.aborted) return;
+          if (check.items.some((item) => item.giftBarcode === barcode)) {
+            toast.error("Цей сертифікат уже в чеку.");
+            return;
+          }
+          setCheck((previous) => ({
+            ...previous,
+            items: [...previous.items, {
+              code, images, giftBarcode: barcode, quantity: 1,
+              price: amount, salePrice: amount, size: [],
+            }],
+          }));
+          setValue("code", "");
+          return;
+        }
+        if (response.status === 409) throw new Error((await response.json()).error);
+        if (response.status !== 404) throw new Error("Не вдалося перевірити штрихкод.");
+      }
+      await searchProduct({
+        value: barcode,
+        onClear: () => {},
+        onResult: (result) => {
+          if (controller.signal.aborted) return;
+          if (isGiftProduct(result.code)) toast.error(giftBarcodeRequired);
+          else setProduct(result);
+        },
+      });
+    } catch (error) {
+      if (!controller.signal.aborted) toast.error(error.message);
+    }
   };
 
 const onChangeClient = async (e) => {
@@ -129,7 +181,7 @@ if (!number) {
   client,
   items: prev.items.map(item => ({
     ...item,
-    salePrice: Math.ceil(
+  salePrice: item.giftBarcode ? item.price : Math.ceil(
   item.price2 
     ? item.price 
     : item.price * (100 - client.discount) / 100
@@ -154,7 +206,7 @@ if (!number) {
              <S.InfoContainer>
               <Input
                 type="text"
-                placeholder="Введіть код товару"
+                placeholder="Введіть код або відскануйте штрихкод"
                 tabIndex={1}
                 onKeyDown={onChangeCode}
                 enterKeyHint="next"
@@ -177,7 +229,7 @@ if (!number) {
              {check?.client && <Description label="Клієнт" text={`${check?.client.name} ${check?.client.discount}% знижки`}/>}
             </S.InfoContainer>
               {product &&  <SaleCard client={check?.client} product={product} addToCheck={addToCheck} shop={shop} type={OPERATION_TYPE.RETURN}/>}
-            {check?.items.length > 0 && <Check check={check} onRemove={removeFromCheck} type={OPERATION_TYPE.RETURN} reset={onReset}/>}
+            {check?.items.length > 0 && <Check check={check} onRemove={removeFromCheck} type={OPERATION_TYPE.RETURN} resetCheck={onReset}/>}
             </S.ProductConatiner>
        
    

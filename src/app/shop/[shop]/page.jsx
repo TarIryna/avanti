@@ -1,9 +1,11 @@
 import OnlineShop from "@/components/Shop/OnlineShop/OnlineShop";
+import OnlineOrderQueue from "@/components/Shop/OnlineShop/OnlineOrderQueue";
 import ShopMenuPage from "@/components/Shop/ShopMenuPage";
 import { shopsData } from "@/components/Shop/data";
 
 export default function Shop({ params }) {
   const shop = shopsData.find(({ id }) => String(id) === params.shop);
+  if (shop?.source === "avanti") return <OnlineOrderQueue />;
   if (shop?.isShop === false && shop.source) {
     return <OnlineShop key={shop.source} source={shop.source} name={shop.adress} />;
   }

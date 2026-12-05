@@ -46,6 +46,41 @@
   cursor: pointer;
 }
 
+.statusActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.statusActions button {
+  padding: 6px 12px;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  background: #fff;
+  color: #172554;
+  cursor: pointer;
+}
+
+.statusActions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.statusActions small {
+  color: #b91c1c;
+}
+
+.orderHeading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+
 .order summary span {
   display: inline-block;
   margin-left: 10px;
@@ -98,6 +133,18 @@
 
 .itemDetails {
   overflow-wrap: anywhere;
+}
+
+.platform {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.platform img {
+  object-fit: contain;
 }
 
 .saleItem > label {

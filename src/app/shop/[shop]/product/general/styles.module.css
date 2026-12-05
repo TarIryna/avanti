@@ -43,3 +43,37 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.priceButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #174d92;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dialog {
+  width: min(100% - 32px, 520px);
+  max-height: 85vh;
+  margin: auto;
+  padding: 20px;
+  overflow: auto;
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+  background: white;
+  color: #222;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}

@@ -12,28 +12,50 @@ export const getLiqPayKeys = () => {
 const sign = (data, privateKey) =>
   createHash("sha3-256").update(privateKey + data + privateKey).digest();
 
-export const createLiqPayCheckout = (payment, keys, origin) => {
+const signedPayload = (payload, keys) => {
+  const data = Buffer.from(JSON.stringify(payload)).toString("base64");
+  return { data, signature: sign(data, keys.privateKey).toString("base64") };
+};
+
+export const isLiqPayLoopback = (site) =>
+  ["localhost", "127.0.0.1", "[::1]"].includes(site?.hostname);
+
+export const createLiqPayCheckout = (payment, keys, origin, options = {}) => {
   const site = URL.canParse(origin) ? new URL(origin) : null;
-  const hasPublicCallback = site?.protocol === "https:" &&
-    !["localhost", "127.0.0.1", "[::1]"].includes(site.hostname);
+  const hasPublicCallback = site?.protocol === "https:" && !isLiqPayLoopback(site);
+  const hasLocalResult = options.localSandbox && keys.sandbox && isLiqPayLoopback(site);
   if (!keys.sandbox && !hasPublicCallback) return null;
 
-  const data = Buffer.from(JSON.stringify({
+  return signedPayload({
     version: 7,
     public_key: keys.publicKey,
     action: "pay",
     amount: payment.amount,
     currency: payment.currency,
-    description: keys.sandbox ? "Тестова оплата замовлення Avanti" : "Оплата замовлення Avanti",
+    description: options.description ?? (keys.sandbox ? "Тестова оплата замовлення Avanti" : "Оплата замовлення Avanti"),
     order_id: payment.providerOrderId,
-    ...(hasPublicCallback && {
-      server_url: new URL("/api/payment/liqpay", site).href,
-      result_url: new URL(`/payment/liqpay/${payment.providerOrderId}`, site).href,
+    ...(hasPublicCallback && { server_url: new URL("/api/payment/liqpay", site).href }),
+    ...((hasPublicCallback || hasLocalResult) && {
+      result_url: new URL(options.resultPath ?? `/payment/liqpay/${payment.providerOrderId}`, site).href,
     }),
     language: "uk",
-  })).toString("base64");
+  }, keys);
+};
 
-  return { data, signature: sign(data, keys.privateKey).toString("base64") };
+export const readLiqPaySandboxStatus = async (orderId, keys) => {
+  if (!keys?.sandbox) return null;
+  const response = await fetch("https://www.liqpay.ua/api/request", {
+    method: "POST",
+    body: new URLSearchParams(signedPayload({
+      version: 7, public_key: keys.publicKey, action: "status", order_id: orderId,
+    }, keys)),
+    cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(5000),
+  }).catch(() => null);
+  if (!response?.ok) return null;
+  const payment = await response.json().catch(() => null);
+  return payment?.order_id === orderId && payment.currency === "UAH" ? payment : null;
 };
 
 export const readLiqPayCallback = (data, signature, keys) => {

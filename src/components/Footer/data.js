@@ -23,7 +23,7 @@ export const contactsInfo = [
     link: "/info/contacts",
   },
   {
-    name: "Подарункові картки",
+    name: "Подарункові сертифікати",
     link: "/info/gifts",
   },
 ];

@@ -56,15 +56,16 @@ export const PrintGlobalStyles = createGlobalStyle`
       min-width: 18mm !important;
     }
     .results-print-table th:nth-child(2), .results-print-table td:nth-child(2) { width: 16mm; }
-    .results-print-table th:nth-child(3), .results-print-table td:nth-child(3) { width: 20mm; }
-    .results-print-table th:nth-child(4), .results-print-table td:nth-child(4) { width: 25mm; }
+    .results-print-table th:nth-child(3), .results-print-table td:nth-child(3) { width: 16mm; }
+    .results-print-table th:nth-child(4), .results-print-table td:nth-child(4) { width: 21mm; }
     .results-print-table th:nth-child(5), .results-print-table td:nth-child(5),
     .results-print-table th:nth-child(6), .results-print-table td:nth-child(6),
-    .results-print-table th:nth-child(9), .results-print-table td:nth-child(9) { width: 18mm; }
     .results-print-table th:nth-child(7), .results-print-table td:nth-child(7),
-    .results-print-table th:nth-child(8), .results-print-table td:nth-child(8) { width: 14mm; }
     .results-print-table th:nth-child(10), .results-print-table td:nth-child(10) { width: 16mm; }
-    .results-print-table th:nth-child(11), .results-print-table td:nth-child(11) { width: 21mm; }
+    .results-print-table th:nth-child(8), .results-print-table td:nth-child(8),
+    .results-print-table th:nth-child(9), .results-print-table td:nth-child(9) { width: 14mm; }
+    .results-print-table th:nth-child(11), .results-print-table td:nth-child(11) { width: 16mm; }
+    .results-print-table th:nth-child(12), .results-print-table td:nth-child(12) { width: 21mm; }
 
     .results-print-image { width: 12mm !important; height: 12mm !important; }
   }

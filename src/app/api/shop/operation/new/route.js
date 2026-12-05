@@ -5,8 +5,14 @@ import Rate from "@/models/rate";
 import Label from "@/models/label";
 import Barcodes from "@/models/barcodes";
 import { connectToDB } from "@/utils/database";
+import { shopEmails } from "@/data/emails";
+import { giftBarcodeRequired, giftDate, giftNominals, isGiftBarcode, isGiftProduct } from "@/lib/gifts";
+import { findGiftBarcode } from "@/lib/giftPurchases";
+import { getSectionAccess } from "@/lib/sectionAccess";
+import GiftPurchase from "@/models/giftPurchase";
 
 class InsufficientDispatchStock extends Error {}
+class InvalidGiftReturn extends Error {}
 
 export const POST = async (request) => {
   const { client, items, terminal, shop, type, addBarcodes = false } = await request.json();
@@ -31,6 +37,19 @@ export const POST = async (request) => {
   const isInternetSale = isSale && isInternetShop; // Финальная продажа интернет-заказа
 
   try {
+    const giftReturns = isReturn ? items.filter((item) => isGiftProduct(item.code) || item.giftBarcode != null) : [];
+    if (giftReturns.length) {
+      if (await getSectionAccess(shopEmails) !== "allowed") {
+        return Response.json({ success: false, error: "Немає доступу до повернення сертифікатів." }, { status: 403 });
+      }
+      for (const item of giftReturns) {
+        if (!isGiftProduct(item.code) || typeof item.giftBarcode !== "string" || !isGiftBarcode(item.giftBarcode)) {
+          return Response.json({ success: false, error: giftBarcodeRequired }, { status: 400 });
+        }
+        item.salePrice = giftNominals[item.code];
+        item.quantity = 1;
+      }
+    }
     const db = await connectToDB();
     if (isDecrease && items.some((item) => !Number.isInteger(Number(item.destination)) || Number(item.destination) < 1)) {
       return Response.json({ success: false, error: "Для списання потрібно вказати призначення" }, { status: 400 });
@@ -67,6 +86,39 @@ export const POST = async (request) => {
           ? Math.round((itemTotal / totalSum) * terminal)
           : 0;
 
+        if (isReturn && isGiftProduct(item.code)) {
+          const gift = await findGiftBarcode(item.giftBarcode, session);
+          const invalid = "Сертифікат уже використаний, прострочений або недійсний.";
+          if (!gift?.product || gift.product.code !== String(item.code)) throw new InvalidGiftReturn(invalid);
+          const removed = await Product.updateOne(
+            { _id: gift.product._id, barcodes: gift.storedBarcode },
+            { $pull: { barcodes: gift.storedBarcode } }, { session }
+          );
+          if (!removed.modifiedCount) throw new InvalidGiftReturn(invalid);
+          if (gift.purchase) {
+            const redeemedAt = new Date();
+            const redeemed = await GiftPurchase.updateOne(
+              { _id: gift.purchase._id, status: "paid", validThrough: { $gte: giftDate(redeemedAt) } },
+              { status: "redeemed", redeemedAt }, { session }
+            );
+            if (!redeemed.modifiedCount) throw new InvalidGiftReturn(invalid);
+          }
+          return {
+            clientPhone: client?.phone || null,
+            product: gift.product._id,
+            salePrice: item.salePrice,
+            image: gift.product.images?.[0] || "",
+            size: [],
+            code: item.code,
+            quantity: 1,
+            terminal: terminalPart / -1,
+            operationId,
+            type,
+            shop: Number(shop),
+            comment: "Погашення подарункового сертифіката",
+          };
+        }
+
         const productQuery = Product.findOne({ code: item.code });
         const product = await (session ? productQuery.session(session) : productQuery);
         if (!product && dispatchToRozetka) throw new InsufficientDispatchStock();
@@ -93,7 +145,7 @@ export const POST = async (request) => {
 
           // --- 1. ГЛОБАЛЬНЫЙ МАССИВ SIZES (ОБЩИЙ ОСТАТОК НА САЙТЕ) ---
           for (const itemSize of item.size) {
-            let sizeObj = sizes.find((s) => s.size === itemSize.size);
+            const sizeObj = sizes.find((s) => s.size === String(itemSize.size));
 
             if (isReturn) {
               if (sizeObj) {
@@ -106,7 +158,8 @@ export const POST = async (request) => {
             // Уменьшаем глобальный остаток только при:
             // - Передаче в доставку интернет-площадкам (isTransit), чтобы товар сразу исчез с витрины сайта
             // - Прямой физической продаже из обычных магазинов (isSale, но НЕ когда списываем с интернет-балансов 4, 5, 6)
-            if (isTransit || (isSale && !isInternetSale)) {
+            // Списание тоже уменьшает остаток на сайте.
+            if (isDecrease || isTransit || (isSale && !isInternetSale)) {
               if (sizeObj) {
                 sizeObj.q = Math.max(0, sizeObj.q - itemSize.q);
               }
@@ -160,8 +213,6 @@ export const POST = async (request) => {
             else if (dispatchToRozetka) {
               const moved = Number(itemSize.q);
               sizeObj.q -= moved;
-              const catalogSize = sizes.find((entry) => entry.size === itemSize.size);
-              if (catalogSize) catalogSize.q = Math.max(0, catalogSize.q - moved);
               sizesAll["4"] ??= [];
               const transitSize = sizesAll["4"].find((entry) => entry.size === itemSize.size);
               if (transitSize) transitSize.q = Number(transitSize.q ?? 0) + moved;
@@ -252,8 +303,7 @@ export const POST = async (request) => {
         };
     };
 
-    if (items.some(isRozetkaDispatch)) {
-      // Only decrease operations enter this path. Apply each item sequentially in one transaction.
+    if (giftReturns.length || items.some(isRozetkaDispatch)) {
       await db.connection.transaction(async (session) => {
         const operations = [];
         for (const item of items) operations.push(await processItem(item, session));
@@ -266,6 +316,9 @@ export const POST = async (request) => {
     return new Response(JSON.stringify({ success: true }), { status: 201 });
 
   } catch (error) {
+    if (error instanceof InvalidGiftReturn) {
+      return Response.json({ success: false, error: error.message }, { status: 409 });
+    }
     if (error instanceof InsufficientDispatchStock) {
       return Response.json({ success: false, error: "Недостатньо пар для списання на Rozetka." }, { status: 409 });
     }

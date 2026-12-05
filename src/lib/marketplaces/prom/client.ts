@@ -69,7 +69,7 @@ function mapOrder(order: PromOrder): OnlineOrder {
   };
 }
 
-async function readProm<T>(path: string, query?: URLSearchParams): Promise<T> {
+async function requestProm<T>(path: string, query?: URLSearchParams, body?: object): Promise<T> {
   const token = process.env.PROM_API_TOKEN?.trim();
   if (!token) throw new PromApiError("config");
   let url: URL;
@@ -84,8 +84,14 @@ async function readProm<T>(path: string, query?: URLSearchParams): Promise<T> {
   if (query) url.search = query.toString();
   try {
     const response = await fetch(url, {
-      method: "GET",
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "X-LANGUAGE": "uk" },
+      method: body ? "POST" : "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+        "X-LANGUAGE": "uk",
+        ...(body && { "Content-Type": "application/json" }),
+      },
+      body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
       redirect: "error",
       signal: AbortSignal.timeout(10_000),
@@ -99,14 +105,25 @@ async function readProm<T>(path: string, query?: URLSearchParams): Promise<T> {
   }
 }
 
+export async function changePromOrderStatus(id: number, currentStatus: string, nextStatus: string) {
+  const path = `orders/${id}`;
+  const before = await requestProm<{ order: PromOrder }>(path);
+  if (before?.order?.id !== id || typeof before.order.status !== "string") throw new PromApiError("upstream");
+  if (before.order.status !== currentStatus) return false;
+  await requestProm("orders/set_status", undefined, { ids: [id], status: nextStatus });
+  const after = await requestProm<{ order: PromOrder }>(path);
+  if (after?.order?.id !== id || after.order.status !== nextStatus) throw new PromApiError("upstream");
+  return true;
+}
+
 export async function searchPromOrders(status?: string, cursor?: number) {
   const pageSize = 20;
   const query = new URLSearchParams({ limit: String(pageSize + 1), sort_dir: "desc" });
   if (status) query.set("status", status);
   if (cursor !== undefined) query.set("last_id", String(cursor));
   const [result, options] = await Promise.all([
-    readProm<{ orders: PromOrder[] }>("orders/list", query),
-    readProm<{ order_status_options: Array<{ name: string; title: string }> }>("order_status_options/list"),
+    requestProm<{ orders: PromOrder[] }>("orders/list", query),
+    requestProm<{ order_status_options: Array<{ name: string; title: string }> }>("order_status_options/list"),
   ]);
   if (!Array.isArray(result?.orders) || !Array.isArray(options?.order_status_options)) {
     throw new PromApiError("upstream");
