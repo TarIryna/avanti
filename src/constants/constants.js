@@ -35,8 +35,11 @@ export const OPERATION_TYPE = {
 export const LOGIN = "login";
 export const REGISTRATION = "registration";
 
+export const ORDER_STATUSES_BEFORE_SHIPPING = ["new", "in_progress"];
+
 export const statuses = {
   new: 'новий',
+  in_progress: 'в роботі',
   delivery: 'в дорозі',
   success: 'успішний',
   canceled: 'скасований',

@@ -1,4 +1,4 @@
-import { InputControl } from '@/components/ui/Input/Input';
+import FieldInput, { InputControl } from '@/components/ui/Input/Input';
 import styled from "@emotion/styled";
 import { statusColors } from "../Profile/Orders/components/styles";
 
@@ -93,8 +93,19 @@ export const Form = styled.form`
 
 export const Button = styled.button`
     width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
     border: 0.5px solid grey;
     border-radius: 10px;
+`
+
+export const ReceiptButton = styled(Button)`
+  width: 200px;
+
+  @media screen and (max-width: 767px) {
+    flex: 0 0 100%;
+    width: 100%;
+  }
 `
 
 export const DeliveryText = styled.span`
@@ -109,7 +120,26 @@ export const DeliveryData = styled.div`
     }
 
   @media screen and (max-width: 767px) {
-    flex-wrap: wrap; > * { min-width: 0; max-width: 100%; }
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+
+    &:empty { margin-top: 0; }
+
+    button {
+      flex: 1 1 auto;
+      width: auto;
+      margin-top: 0;
+    }
+  }
+`
+
+export const OrderActions = styled(DeliveryData)`
+  @media screen and (max-width: 767px) {
+    &[data-four-actions="true"] {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 `
 
@@ -118,12 +148,12 @@ export const Flex = styled.div`
     gap: 10px;
     margin-top: 10px;
 
-    button {
-        width: 200px;
-    }
-
   @media screen and (max-width: 767px) {
-    flex-wrap: wrap; > * { min-width: 0; max-width: 100%; }
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+
+    &:empty { margin-top: 0; }
   }
 `
 
@@ -135,5 +165,43 @@ export const Input = styled(InputControl)`
 
   @media screen and (max-width: 767px) {
     width: 100%; min-width: 0; min-height: 40px;
+  }
+`
+
+export const ReceiptRow = styled(Flex)`
+  align-items: center;
+`
+
+export const ReceiptInput = styled(FieldInput)`
+  width: 300px;
+  height: 44px;
+
+  @media screen and (max-width: 767px) {
+    width: 100%;
+  }
+`
+
+export const TtnForm = styled(Flex.withComponent("form"))`
+  > input {
+    flex: 0 1 300px;
+    min-width: 0;
+  }
+
+  > button {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  @media screen and (max-width: 767px) {
+    > input {
+      flex: 1 1 140px;
+      width: auto;
+      min-height: 44px;
+    }
+
+    > button {
+      flex: 1 1 auto;
+      width: auto;
+    }
   }
 `

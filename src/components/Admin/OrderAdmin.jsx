@@ -1,7 +1,7 @@
 import { useState } from "react";
 import CartList from "../Cart/CartList";
 import * as S from "./styles";
-import { MODALS, statuses } from "@/constants/constants"
+import { MODALS, ORDER_STATUSES_BEFORE_SHIPPING, statuses } from "@/constants/constants"
 import { registerDynamicModal } from "@/helpers/useDynamicModal";
 import { useModal } from "@ebay/nice-modal-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,7 +24,11 @@ export const OrderAdmin = ({order}) => {
     const viberUrl = /^\+[1-9]\d{7,14}$/.test(viberNumber)
       ? `viber://chat?number=${encodeURIComponent(viberNumber)}`
       : null;
-    const [ttn, setTtn] = useState(order?.ttn || null);
+    const ttn = order.ttn?.IntDocNumber || order.delivery.ttn;
+    const canAddTtn = !ttn && ORDER_STATUSES_BEFORE_SHIPPING.includes(order.status);
+    const [existingTtn, setExistingTtn] = useState("");
+    const [savingTtn, setSavingTtn] = useState(false);
+    const [takingOrder, setTakingOrder] = useState(false);
     const [check, setCheck] = useState("");
     const [savingCheck, setSavingCheck] = useState(false);
     const [markingSuccessful, setMarkingSuccessful] = useState(false);
@@ -32,6 +36,7 @@ export const OrderAdmin = ({order}) => {
     const queryClient = useQueryClient();
 
   const createTTN = async (order, payment) => {
+      setSavingTtn(true);
       const data = {...order.delivery, cost: order?.totalPrice, items: order?.items?.length, orderId: order._id, payment}
         try {
             const response = await fetch(`/api/shipping/novaposhta/ttn`, {
@@ -43,13 +48,74 @@ export const OrderAdmin = ({order}) => {
                   data  
                 }),
               });
-              if (response) {
-               setTtn(response.data)
-              }
+              if (response.status === 409) queryClient.invalidateQueries({ queryKey: ["orders"] });
+              if (!response.ok) throw new Error("Failed to generate TTN");
+              const updatedOrder = await response.json();
+              refreshOrderShipping(updatedOrder);
             } catch (error) {
-              console.log(error);
+              toast.error("Не вдалося згенерувати ТТН");
+            } finally {
+              setSavingTtn(false);
             }
           };
+
+  const refreshOrderShipping = (updatedOrder) => {
+    queryClient.setQueryData(["orders"], (orders) =>
+      orders?.map((item) => item._id === order._id
+        ? { ...item, ttn: updatedOrder.ttn, status: updatedOrder.status }
+        : item)
+    );
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
+  };
+
+  const takeOrder = async () => {
+    setTakingOrder(true);
+    try {
+      const response = await fetch(`/api/order/${order._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "in_progress" }),
+      });
+      const updatedOrder = await response.json().catch(() => null);
+      if (response.status === 409) queryClient.invalidateQueries({ queryKey: ["orders"] });
+      if (!response.ok || updatedOrder?.status !== "in_progress") {
+        throw new Error(updatedOrder?.error || "Не вдалося взяти замовлення в роботу.");
+      }
+      refreshOrderShipping(updatedOrder);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setTakingOrder(false);
+    }
+  };
+
+  const attachTtn = async (event) => {
+    event.preventDefault();
+    if (savingTtn) return;
+    if (!/^\d{14}$/.test(existingTtn.replace(/\s/g, ""))) {
+      toast.error("Введіть номер ТТН із 14 цифр.");
+      return;
+    }
+    setSavingTtn(true);
+    try {
+      const response = await fetch(`/api/order/${order._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ttn: existingTtn }),
+      });
+      const updatedOrder = await response.json().catch(() => null);
+      if (!response.ok || !updatedOrder?.ttn?.IntDocNumber) {
+        if (response.status === 409) queryClient.invalidateQueries({ queryKey: ["orders"] });
+        throw new Error(updatedOrder?.error || "Не вдалося додати ТТН.");
+      }
+      refreshOrderShipping(updatedOrder);
+      toast.success("ТТН додано до замовлення");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setSavingTtn(false);
+    }
+  };
 
 const deleteOrder = async () => {
         try {
@@ -80,6 +146,8 @@ const cancelOrder = async () => {
     });
 
     if (!response.ok) throw new Error("Failed to cancel order");
+    const updatedOrder = await response.json();
+    refreshOrderShipping(updatedOrder);
     toast.success("Заказ успешно отменен");
   } catch (error) {
     console.log(error)
@@ -172,46 +240,70 @@ const cancelOrder = async () => {
                 <S.Text>{`Email: ${order.delivery.email}`}</S.Text>
                 <S.Text>{`Місто: ${order.delivery.cityDescription}`}</S.Text>
                 <S.Text>{`Адреса: ${order.delivery.addressDescription}`}</S.Text>
-                <S.Flex>  
-                 {(order.status === 'success' || !!order.check)  && <Image
-                      className="pointer"
-                      src={IconCheck.src}
-                      width={24}
-                      height={24}
-                      alt="delete"
-                    />}
-                    {order.check ? <S.Text>Чек прикріплено</S.Text> 
-                    
+                <S.ReceiptRow>
+                    {order.check ? (
+                      <>
+                        <Image src={IconCheck.src} width={24} height={24} alt="" />
+                        <S.Text>Чек прикріплено</S.Text>
+                      </>
+                    )
                     : order.status === 'success' ? (
                       <>
-                        <S.Input
-                           id="check"
+                        <S.ReceiptInput
+                           aria-label="Чек"
+                           isBorder
+                           prefix={<Image src={IconCheck.src} width={24} height={24} alt="" />}
                            onChange={(e) => setCheck(e.target.value)}
                            disabled={savingCheck}
                         />
-                        <S.Button onClick={addCheck} disabled={savingCheck || !check.trim()}>
+                        <S.ReceiptButton type="button" onClick={addCheck} disabled={savingCheck || !check.trim()}>
                           {savingCheck ? "Збереження…" : "Додати чек"}
-                        </S.Button>
+                        </S.ReceiptButton>
                       </>
                     ) 
                     : null}
-                    </S.Flex> 
-                {order?.delivery?.ttn && <S.Text>{`ТТН: ${order.delivery.ttn}`}</S.Text> }
+                    </S.ReceiptRow>
                 <CartList products={order.items} total={order?.total}/>
-                {!order.ttn && <S.Button onClick={() => showDeliveryModal({order, createTTN})}>Згенерувати ТТН</S.Button>}
-                <S.DeliveryData>
-                {!order?.delivery?.ttn && ttn  && 
-                    <S.DeliveryText>ТТН: {ttn?.IntDocNumber}</S.DeliveryText>
-                    }
-                {!!order.deliveryStatus && <S.DeliveryText>{order.deliveryStatus }</S.DeliveryText>}
+                {canAddTtn && (
+                  <S.TtnForm onSubmit={attachTtn}>
+                    <S.Button type="button" disabled={savingTtn || takingOrder} onClick={() => showDeliveryModal({order, createTTN})}>
+                      Згенерувати ТТН
+                    </S.Button>
+                    <S.Input
+                      aria-label="Номер наявної ТТН"
+                      placeholder="Номер наявної ТТН"
+                      inputMode="numeric"
+                      value={existingTtn}
+                      onChange={(event) => setExistingTtn(event.target.value)}
+                      disabled={savingTtn || takingOrder}
+                    />
+                    <S.Button type="submit" disabled={savingTtn || takingOrder || !existingTtn.trim()}>
+                      Додати наявну ТТН
+                    </S.Button>
+                  </S.TtnForm>
+                )}
+                {(ttn || order.deliveryStatus) && (
+                  <S.DeliveryData>
+                    {ttn && <S.DeliveryText>ТТН: {ttn}</S.DeliveryText>}
+                    {!!order.deliveryStatus && <S.DeliveryText>{order.deliveryStatus}</S.DeliveryText>}
+                  </S.DeliveryData>
+                )}
+                <S.OrderActions data-four-actions={order.status === "new" ? "true" : undefined}>
+                {order.status === "new" && (
+                  <S.Button type="button" onClick={takeOrder} disabled={takingOrder || savingTtn}>
+                    {takingOrder ? "Збереження…" : "Взяти в роботу"}
+                  </S.Button>
+                )}
                 {order.status !== "success" && (
                   <S.Button onClick={markOrderSuccessful} disabled={markingSuccessful}>
                     Позначити як успішне
                   </S.Button>
                 )}
-                {(order.status === "new" || order.status === "delivery") && <S.Button onClick={cancelOrder}>Відмінити</S.Button>}
+                {(ORDER_STATUSES_BEFORE_SHIPPING.includes(order.status) || order.status === "delivery") && (
+                  <S.Button onClick={cancelOrder}>Відмінити</S.Button>
+                )}
                 {order.status === "new" && <S.Button onClick={deleteOrder}>Видалити</S.Button>}
-                </S.DeliveryData>
+                </S.OrderActions>
             </S.CartWrapper>
         )
       }

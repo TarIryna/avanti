@@ -9,8 +9,9 @@ const OperationSchema = new Schema(
     product: {
       type: Schema.Types.ObjectId,
       ref: "Product",
-      required: [true, "Product is required!"],
+      required: [function () { return !this.giftPurchaseId; }, "Product is required!"],
         },
+    giftPurchaseId: { type: String, ref: "GiftPurchase" },
     salePrice: {
       type: Number,
         },

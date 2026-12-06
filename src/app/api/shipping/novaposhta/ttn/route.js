@@ -1,9 +1,27 @@
 import Order from "@/models/order";
+import { adminEmails } from "@/components/Admin/constants";
+import { getSectionAccess } from "@/lib/sectionAccess";
+import { connectToDB } from "@/utils/database";
+import { isValidObjectId } from "mongoose";
+import { ORDER_STATUSES_BEFORE_SHIPPING } from "@/constants/constants";
 
 export const PUT = async (request) => {
   try {
+    const access = await getSectionAccess(adminEmails);
+    if (access !== "allowed") {
+      return new Response(null, { status: access === "unauthenticated" ? 401 : 403 });
+    }
     const body = await request.json();
     const data = body.data;
+    if (!isValidObjectId(data?.orderId)) return new Response(null, { status: 400 });
+    const withoutTtn = {
+      _id: data.orderId,
+      status: { $in: ORDER_STATUSES_BEFORE_SHIPPING },
+      "ttn.IntDocNumber": { $in: [null, ""] },
+      "delivery.ttn": { $in: [null, ""] },
+    };
+    await connectToDB();
+    if (!await Order.exists(withoutTtn)) return new Response(null, { status: 409 });
 
     const phone = `38${data?.phone?.replace(/\D/g, "")}`;
 
@@ -166,7 +184,8 @@ export const PUT = async (request) => {
 
     const result = await response.json();
 
-    if (!result.success) {
+    const ttn = result?.data?.[0];
+    if (!result.success || !ttn?.IntDocNumber) {
       return new Response(
         JSON.stringify({
           error: "TTN creation failed",
@@ -176,22 +195,18 @@ export const PUT = async (request) => {
       );
     }
     
-    await Order.updateOne(
-      { _id: data.orderId },
+    const order = await Order.findOneAndUpdate(
+      withoutTtn,
       {
         $set: {
-          ttn: result?.data?.[0],
+          ttn,
           status: "delivery"
         },
-      }
-    );
-
-    return new Response(JSON.stringify("205022332155"), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
       },
-    });
+      { new: true }
+    );
+    if (!order) return new Response(null, { status: 409 });
+    return Response.json({ ttn: order.ttn, status: order.status });
 
   } catch (error) {
     console.error(error);

@@ -43,15 +43,43 @@ test("expiry is a calendar year in Kyiv, including leap-day purchases", () => {
   assert.equal(gifts.giftExpiry(new Date("2026-12-05T22:01:00Z")), "2027-12-06");
 });
 
-test("payment issues one barcode and returns consume it only once", async () => {
+test("checkout creates a 2000 UAH electronic purchase without a catalog product", async () => {
+  let purchase;
+  const context = vm.createContext({
+    ...gifts, ...crypto, Response, URL,
+    process: { env: { LIQPAY_SITE_URL: "https://store.example" } },
+    giftHash: () => "access-hash",
+    getLiqPayKeys: () => ({ publicKey: "public", privateKey: "private", sandbox: false }),
+    isLiqPayLoopback: () => false,
+    createLiqPayCheckout,
+    connectToDB: async () => {},
+    GiftPurchase: { create: async (record) => { purchase = record; } },
+  });
+  const source = (await read("app/api/gifts/route.js")).replace(/^import .*;\r?\n/gm, "").replaceAll("export ", "");
+  vm.runInContext(source, context);
+  const response = await context.POST({
+    url: "https://store.example/api/gifts",
+    cookies: new Map(),
+    json: async () => ({ code: "-2000", design: "birthday" }),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(purchase.code, "-2000");
+  assert.equal(purchase.amount, 2000);
+  const { checkout } = await response.json();
+  assert.equal(JSON.parse(Buffer.from(checkout.data, "base64")).amount, 2000);
+});
+
+test("electronic payment and redemption are independent of products, including legacy purchases", async () => {
   const legacyBarcode = "8883332225510";
   const products = [{ code: "199998", _id: "product", barcodes: ["199998", legacyBarcode] }];
   const purchases = [{
-    _id: "gift_test", code: "199998", sandbox: false, amount: 1000, status: "pending",
-    async updateOne(update) { Object.assign(this, update); },
+    _id: "gift_test", code: "-2000", sandbox: false, amount: 2000, status: "pending", design: "birthday",
   }, {
-    _id: "gift_sandbox", code: "199998", sandbox: true, amount: 1000, status: "pending",
-    async updateOne(update) { Object.assign(this, update); },
+    _id: "gift_sandbox", code: "-2000", sandbox: true, amount: 2000, status: "pending", design: "birthday",
+  }, {
+    _id: "gift_legacy", code: "199994", sandbox: false, amount: 2000, status: "paid", design: "birthday",
+    barcodeKey: "gift:" + crypto.createHash("sha256").update("88000000000000000000000001").digest("hex"),
+    validThrough: "9999-12-31",
   }];
   const operations = [];
   const session = {};
@@ -77,7 +105,7 @@ test("payment issues one barcode and returns consume it only once", async () => 
     GiftPurchase: {
       findOne: (filter) => query(find(purchases, filter)),
       updateOne: async (filter, update, options) => {
-        assert.equal(options.session, filter.sandbox ? null : session);
+        if (options) assert.equal(options.session, filter.sandbox ? null : session);
         const purchase = find(purchases, filter);
         if (!purchase) return { modifiedCount: 0 };
         Object.assign(purchase, update);
@@ -90,7 +118,6 @@ test("payment issues one barcode and returns consume it only once", async () => 
         assert.equal(options.session, session);
         const product = find(products, filter);
         if (!product) return { matchedCount: 0, modifiedCount: 0 };
-        if (update.$addToSet) product.barcodes.push(update.$addToSet.barcodes);
         if (update.$pull) product.barcodes = product.barcodes.filter((code) => code !== update.$pull.barcodes);
         return { matchedCount: 1, modifiedCount: 1 };
       },
@@ -107,7 +134,7 @@ test("payment issues one barcode and returns consume it only once", async () => 
     vm.runInContext(source, context);
   }
 
-  const payment = { order_id: "gift_test", status: "success", amount: 1000 };
+  const payment = { order_id: "gift_test", status: "success", amount: 2000 };
   const [purchase, sandbox] = purchases;
   await context.applyGiftPayment(db, { ...payment, amount: 500 }, false);
   assert.equal(purchase.status, "pending");
@@ -115,22 +142,25 @@ test("payment issues one barcode and returns consume it only once", async () => 
   await context.applyGiftPayment(db, payment, false);
   assert.equal(purchase.status, "paid");
   assert.match(purchase.barcode, /^[0-9]{26}$/);
-  assert.equal(products[0].barcodes.length, 3);
-  assert.ok(products[0].barcodes.includes(purchase.barcodeKey));
-  assert.ok(!products[0].barcodes.includes(purchase.barcode));
+  assert.deepEqual(products[0].barcodes, ["199998", legacyBarcode]);
   await context.applyGiftPayment(db, { ...payment, order_id: sandbox._id, status: "sandbox" }, true);
   assert.equal(sandbox.status, "paid");
-  assert.equal(products[0].barcodes.length, 3);
+  assert.deepEqual(products[0].barcodes, ["199998", legacyBarcode]);
+  const reversed = { _id: "gift_reversed", code: "-2000", sandbox: false, amount: 2000, status: "pending" };
+  purchases.push(reversed);
+  await context.applyGiftPayment(db, { ...payment, order_id: reversed._id }, false);
+  await context.applyGiftPayment(db, { ...payment, order_id: reversed._id, status: "reversed" }, false);
 
-  const redeem = (giftBarcode) => context.POST({ json: async () => ({
-    type: OPERATION_TYPE.RETURN, shop: 1, terminal: 1000,
-    items: [{ code: "199998", quantity: 7, salePrice: 1, giftBarcode }],
+  const redeem = (giftBarcode, code = "-2000") => context.POST({ json: async () => ({
+    type: OPERATION_TYPE.RETURN, shop: 1, terminal: 2000,
+    items: [{ code, quantity: 7, salePrice: 1, giftBarcode }],
   }) });
   allowed = false;
   assert.equal((await redeem(purchase.barcode)).status, 403);
   allowed = true;
   assert.equal((await redeem("199998")).status, 400);
   assert.equal((await redeem(sandbox.barcode)).status, 409);
+  assert.equal((await redeem(reversed.barcode)).status, 409);
   const validThrough = purchase.validThrough;
   purchase.validThrough = "2000-01-01";
   assert.equal((await redeem(purchase.barcode)).status, 409);
@@ -139,10 +169,14 @@ test("payment issues one barcode and returns consume it only once", async () => 
   assert.equal((await redeem(purchase.barcode)).status, 201);
   assert.equal(purchase.status, "redeemed");
   assert.equal((await redeem(purchase.barcode)).status, 409);
-  assert.equal((await redeem(legacyBarcode)).status, 201);
-  assert.equal((await redeem(legacyBarcode)).status, 409);
+  assert.equal((await redeem("88000000000000000000000001", "199994")).status, 201);
+  assert.equal((await redeem(legacyBarcode, "199998")).status, 201);
+  assert.equal((await redeem(legacyBarcode, "199998")).status, 409);
   assert.deepEqual(products[0].barcodes, ["199998"]);
-  assert.equal(operations.length, 2);
+  assert.equal(operations.length, 3);
   assert.equal(operations[0].quantity, 1);
-  assert.equal(operations[0].salePrice, 1000);
+  assert.equal(operations[0].salePrice, 2000);
+  assert.equal(operations[0].giftPurchaseId, "gift_test");
+  assert.equal(operations[0].product, undefined);
+  assert.equal(operations[2].product, "product");
 });

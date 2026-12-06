@@ -1,8 +1,18 @@
-export const giftNominals = {
+export const physicalGiftNominals = {
   199999: 500,
   199998: 1000,
   199994: 2000,
 };
+
+// Negative codes keep electronic certificates separate from catalog products
+// while preserving numeric codes in shop operations.
+export const electronicGiftNominals = {
+  "-500": 500,
+  "-1000": 1000,
+  "-2000": 2000,
+};
+
+export const giftNominals = { ...physicalGiftNominals, ...electronicGiftNominals };
 
 export const giftDesigns = {
   birthday: "З днем народження",

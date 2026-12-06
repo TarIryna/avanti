@@ -1,7 +1,7 @@
 import { shopEmails } from "@/data/emails";
 import { getSectionAccess } from "@/lib/sectionAccess";
 import { findGiftBarcode } from "@/lib/giftPurchases";
-import { giftNominals, isGiftBarcode } from "@/lib/gifts";
+import { isGiftBarcode } from "@/lib/gifts";
 import { connectToDB } from "@/utils/database";
 
 export async function POST(request) {
@@ -14,6 +14,6 @@ export async function POST(request) {
   if (gift.unavailable) {
     return Response.json({ error: "Сертифікат уже використаний, прострочений або недійсний." }, { status: 409 });
   }
-  const { code, images } = gift.product;
-  return Response.json({ code, images, amount: giftNominals[code] });
+  const { code, images, amount } = gift;
+  return Response.json({ code, images, amount });
 }

@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 
 export const statusColors = {
     new: '#56d956',
+    in_progress: '#ffe078',
     delivery: 'orange',
     success: 'lightblue',
     canceled: "lightcoral",

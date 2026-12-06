@@ -89,25 +89,28 @@ export const POST = async (request) => {
         if (isReturn && isGiftProduct(item.code)) {
           const gift = await findGiftBarcode(item.giftBarcode, session);
           const invalid = "Сертифікат уже використаний, прострочений або недійсний.";
-          if (!gift?.product || gift.product.code !== String(item.code)) throw new InvalidGiftReturn(invalid);
-          const removed = await Product.updateOne(
-            { _id: gift.product._id, barcodes: gift.storedBarcode },
-            { $pull: { barcodes: gift.storedBarcode } }, { session }
-          );
-          if (!removed.modifiedCount) throw new InvalidGiftReturn(invalid);
+          if (!gift || gift.unavailable || gift.code !== String(item.code) || gift.amount !== item.salePrice) {
+            throw new InvalidGiftReturn(invalid);
+          }
           if (gift.purchase) {
             const redeemedAt = new Date();
             const redeemed = await GiftPurchase.updateOne(
-              { _id: gift.purchase._id, status: "paid", validThrough: { $gte: giftDate(redeemedAt) } },
+              { _id: gift.purchase._id, sandbox: false, status: "paid", validThrough: { $gte: giftDate(redeemedAt) } },
               { status: "redeemed", redeemedAt }, { session }
             );
             if (!redeemed.modifiedCount) throw new InvalidGiftReturn(invalid);
+          } else {
+            const removed = await Product.updateOne(
+              { _id: gift.product._id, barcodes: item.giftBarcode },
+              { $pull: { barcodes: item.giftBarcode } }, { session }
+            );
+            if (!removed.modifiedCount) throw new InvalidGiftReturn(invalid);
           }
           return {
             clientPhone: client?.phone || null,
-            product: gift.product._id,
+            ...(gift.purchase ? { giftPurchaseId: gift.purchase._id } : { product: gift.product._id }),
             salePrice: item.salePrice,
-            image: gift.product.images?.[0] || "",
+            image: gift.images?.[0] || "",
             size: [],
             code: item.code,
             quantity: 1,

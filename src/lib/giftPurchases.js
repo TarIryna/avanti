@@ -1,7 +1,7 @@
 import { createHash, randomInt } from "node:crypto";
 import GiftPurchase from "@/models/giftPurchase";
 import Product from "@/models/product";
-import { giftDate, giftExpiry, giftNominals } from "@/lib/gifts";
+import { giftDate, giftExpiry, physicalGiftNominals } from "@/lib/gifts";
 
 export const giftHash = (value) => createHash("sha256").update(value).digest("hex");
 const barcodeKeyFor = (barcode) => `gift:${giftHash(barcode)}`;
@@ -17,18 +17,10 @@ export async function applyGiftPayment(db, payment, sandbox) {
   }
 
   if (payment.status === "reversed") {
-    await withSession(async (session) => {
-      const purchase = await GiftPurchase.findOneAndUpdate(
-        { ...match, status: { $in: ["pending", "failed", "paid"] } },
-        { status: "reversed" },
-        { session }
-      );
-      if (purchase?.barcodeKey && !sandbox) {
-        await Product.updateOne({ code: purchase.code }, {
-          $pull: { barcodes: purchase.barcodeKey },
-        }, { session });
-      }
-    });
+    await GiftPurchase.updateOne(
+      { ...match, status: { $in: ["pending", "failed", "paid"] } },
+      { status: "reversed" }
+    );
     return;
   }
 
@@ -48,14 +40,6 @@ export async function applyGiftPayment(db, payment, sandbox) {
     const paidAt = new Date(Number.isSafeInteger(providerTime) &&
       providerTime >= purchase.createdAt?.getTime() && providerTime <= confirmedAt
       ? providerTime : confirmedAt);
-    if (!sandbox) {
-      // Product barcode lists are also used by catalog and inventory APIs.
-      // Store a lookup fingerprint so those lists cannot reveal redeemable codes.
-      const product = await Product.updateOne({ code: purchase.code }, {
-        $addToSet: { barcodes: barcodeKey },
-      }, { session });
-      if (!product.matchedCount) throw new Error("Gift product missing during issuance");
-    }
     await GiftPurchase.updateOne({
       ...match, status: { $in: ["pending", "failed"] },
     }, {
@@ -67,17 +51,17 @@ export async function applyGiftPayment(db, payment, sandbox) {
 export async function findGiftBarcode(barcode, session = null) {
   const barcodeKey = barcodeKeyFor(barcode);
   const purchase = await GiftPurchase.findOne({ barcodeKey })
-    .select("code status sandbox validThrough").session(session).lean();
+    .select("code amount design status sandbox validThrough").session(session).lean();
   if (purchase) {
     if (purchase.sandbox || purchase.status !== "paid" || purchase.validThrough < giftDate()) {
       return { unavailable: true };
     }
-    const product = await Product.findOne({ code: purchase.code, barcodes: barcodeKey })
-      .select("code images").session(session).lean();
-    return product ? { product, purchase, storedBarcode: barcodeKey } : { unavailable: true };
+    return { code: purchase.code, amount: purchase.amount, images: [`/gifts/${purchase.design}.jpg`], purchase };
   }
   const product = await Product.findOne({
-    code: { $in: Object.keys(giftNominals) }, barcodes: barcode,
+    code: { $in: Object.keys(physicalGiftNominals) }, barcodes: barcode,
   }).select("code images").session(session).lean();
-  return product ? { product, storedBarcode: barcode } : null;
+  if (!product) return null;
+  const { code, images } = product;
+  return { code, images, amount: physicalGiftNominals[code], product };
 }

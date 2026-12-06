@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { InputControl } from "@/components/ui";
-import { giftDesigns, giftNominals } from "@/lib/gifts";
+import { giftDesigns, electronicGiftNominals } from "@/lib/gifts";
 import { displayGiftDate, downloadGift, giftArtPath, giftBarcodeBars, giftLogoPath } from "./giftImage";
 import styles from "./styles.module.css";
 
-const nominals = Object.entries(giftNominals).sort((a, b) => a[1] - b[1]);
+const nominals = Object.entries(electronicGiftNominals).sort((a, b) => a[1] - b[1]);
 
 function Certificate({ amount, design, barcode, validThrough, sandbox }) {
   const encoded = barcode ? giftBarcodeBars(barcode) : null;
@@ -129,7 +129,7 @@ export default function GiftsCheckout({ purchase }) {
       <a className={styles.back} href="/info/gifts">Обрати інший сертифікат</a>
     </div> : <>
       <div className={styles.builder}>
-        <Certificate amount={giftNominals[code]} design={design} />
+        <Certificate amount={electronicGiftNominals[code]} design={design} />
         <form className={styles.form} onSubmit={checkout}>
           <fieldset>
             <legend>Номінал</legend>
@@ -150,7 +150,7 @@ export default function GiftsCheckout({ purchase }) {
             </div>
           </fieldset>
           <button className={styles.primary} type="submit" disabled={loading}>
-            {loading ? "Відкриваємо оплату…" : `Оплатити ${giftNominals[code]} грн`}
+            {loading ? "Відкриваємо оплату…" : `Оплатити ${electronicGiftNominals[code]} грн`}
           </button>
           {error && <p className={styles.error} role="alert">{error}</p>}
         </form>

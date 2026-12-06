@@ -1,8 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { giftDesigns, giftNominals, isGiftProduct } from "@/lib/gifts";
+import { electronicGiftNominals, giftDesigns } from "@/lib/gifts";
 import { applyGiftPayment, giftHash } from "@/lib/giftPurchases";
 import GiftPurchase from "@/models/giftPurchase";
-import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
 import { createLiqPayCheckout, getLiqPayKeys, isLiqPayLoopback, readLiqPaySandboxStatus } from "@/utils/liqpay";
 
@@ -20,7 +19,7 @@ export async function POST(request) {
   const input = await request.json().catch(() => null);
   const code = String(input?.code ?? "");
   const design = input?.design;
-  if (!isGiftProduct(code) || typeof design !== "string" || !Object.hasOwn(giftDesigns, design)) {
+  if (!Object.hasOwn(electronicGiftNominals, code) || typeof design !== "string" || !Object.hasOwn(giftDesigns, design)) {
     return Response.json({ error: "Оберіть номінал і оформлення." }, { status: 400 });
   }
 
@@ -32,7 +31,7 @@ export async function POST(request) {
   const hasCallback = siteUrl?.protocol === "https:" && !isLiqPayLoopback(siteUrl);
   const access = readAccess(request) ?? randomBytes(32).toString("hex");
   const providerOrderId = `gift_${randomUUID()}`;
-  const amount = giftNominals[code];
+  const amount = electronicGiftNominals[code];
   const checkout = keys && (localSandbox || hasCallback) && createLiqPayCheckout(
     { providerOrderId, amount, currency: "UAH" }, keys, localSandbox ? requestUrl.origin : siteUrl.origin,
     { description: `Подарунковий сертифікат Avanti · ${amount} грн`,
@@ -43,9 +42,6 @@ export async function POST(request) {
   }
 
   await connectToDB();
-  if (!await Product.exists({ code })) {
-    return Response.json({ error: "Цей номінал наразі недоступний." }, { status: 409 });
-  }
   await GiftPurchase.create({
     _id: providerOrderId, accessHash: giftHash(access), code, amount, design, sandbox: keys.sandbox,
   });
