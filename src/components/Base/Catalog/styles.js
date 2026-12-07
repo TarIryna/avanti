@@ -27,6 +27,13 @@ export const Row = styled.div`
     gap: 4px;
 `
 
+export const MarkdownFilter = styled.label`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+`
+
 export const ListRevalue = styled.div`
     display: grid;
     grid-template-columns: repeat(3, 1fr);

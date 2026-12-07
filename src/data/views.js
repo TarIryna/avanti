@@ -16,6 +16,7 @@ export const views = [
     {id: 19, ukr: "Туфлі комфорт", ru: "Туфли комфорт", value: "comfort"},
     {id: 20, ukr: "Туфлі класичні", ru: "Туфли классические", value: "classic"},
     {id: 21, ukr: "Черевики класичні", ru: "Ботинки классические", value: "boots-classic"},
+    {id: 31, ukr: "Черевики комфорт", ru: "Ботинки комфорт", value: "boots-comfort"},
     {id: 10, ukr: "Черевики casual", ru: "Ботинки casual", value: "boots-casual"},
     {id: 22, ukr: "Лофери, мокасини", ru: " Лоферы, мокасины", value: "lofers"},
     {id: 23, ukr: "Кімнатне взуття", ru: "Комнатные тапочки", value: "home"},

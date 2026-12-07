@@ -48,6 +48,26 @@ const find = (node, type) => {
   return null;
 };
 
+test('custom selects forward keyboard events and tab order to their focusable control', () => {
+  for (const [isInput, type] of [[true, 'StyledInput'], [false, 'StyledSelectButton']]) {
+    let handled;
+    const select = selects.default.render({
+      isInput,
+      tabIndex: 7,
+      onKeyDown: (event) => {
+        handled = event;
+        event.preventDefault();
+      },
+    });
+    const control = find(select.type(select.props), type);
+    const event = { key: 'Enter', preventDefault() { this.defaultPrevented = true; } };
+    assert.equal(control.props.tabIndex, 7);
+    control.props.onKeyDown(event);
+    assert.equal(handled, event);
+    assert.equal(event.defaultPrevented, true);
+  }
+});
+
 test('plain date/number inputs preserve DOM props, constraints, styling and refs', () => {
   formContext = null;
   const ref = { current: null };

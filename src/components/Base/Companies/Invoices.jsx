@@ -1,6 +1,7 @@
 import * as S from './styles'
 import { parseDate } from '@/helpers/getDate'
 import { getCurrencySymbol } from '@/data/currencies'
+import { hasInvalidHryvniaRate } from '@/helpers/companyBalance'
 import { getYearById } from '@/data'
 import { registerDynamicModal } from '@/helpers/useDynamicModal';
 import { MODALS } from '@/constants/constants';
@@ -46,8 +47,8 @@ const Invoices = ({invoices}) => {
            <td>{item.comment}</td>
            <td>{getYearById(item.season)}</td>
            <td>{`${item.total?.toFixed(2)} ${getCurrencySymbol(item.currency)}`}</td>
-           <td>{item.rate}</td>
-           <td>{item.totalUSD?.toFixed(2)}</td>
+           <td>{hasInvalidHryvniaRate(item.currency, item.rate) ? "Уточніть курс" : item.rate}</td>
+           <td>{hasInvalidHryvniaRate(item.currency, item.rate) ? "—" : item.totalUSD?.toFixed(2)}</td>
            <td>{item.totalQuantity ?? 0}</td>
       </tr>
        )})}

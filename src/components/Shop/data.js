@@ -3,6 +3,7 @@ export const shopMenuData = [
     { id: 2, name: "Прихід", value: "arrival"},
     { id: 3, name: "Списання", value: "decrease"},
     { id: 4, name: "Повернення", value: "return"},
+    { id: 9, name: "Обмін", value: "exchange"},
     { id: 5, name: "Ревізія", value: "audit"},
     { id: 6, name: "Внутрішня продажа", value: "inside"},
     { id: 7, name: "Переоцінка", value: "revaluation"},

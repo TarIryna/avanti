@@ -3,6 +3,8 @@ import * as S from './styles'
 import ImageWrapper from '@/components/Product/ImageWrapper'
 import SizesInfo from '../SizesInfo'
 
+import WinterIcon from './WinterIcon'
+
 const CatalogCard = ({ item }) => {
     const image = item.small_image ?? item.images[0]
 
@@ -14,6 +16,7 @@ const CatalogCard = ({ item }) => {
                 alt={item.code}
                 fill
                 />}
+             <WinterIcon season={item.season} />
             </S.ImageWrapper>
             <S.Info>
                 <S.Text>{item.code}</S.Text>

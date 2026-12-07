@@ -7,10 +7,13 @@ import * as S from "./styles";
 import { OrderAdmin } from "./OrderAdmin";
 import { useQuery } from "@tanstack/react-query";
 import { fetchOrders } from "@/fetchActions/orders/fetchOrders";
+import { statuses } from "@/constants/constants";
+import { SelectControl } from "@/components/ui";
 
 const AdminPage = () => {
   const { data: user } = useUserSession();
   const [isAdmin, setIsAdmin] = useState(false);
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   const {
     data: orders = [],
@@ -40,6 +43,11 @@ const AdminPage = () => {
     setIsAdmin(!!user && adminEmails.includes(user.email))
   }, [user])
 
+  const visibleOrders = selectedStatus
+    ? orders.filter(({ status }) =>
+        status === selectedStatus || (selectedStatus === "in_progress" && status === "in process")
+      )
+    : orders;
 
   return (
     <section className="container page">
@@ -52,10 +60,22 @@ const AdminPage = () => {
       {isAdmin && isLoading && <p>Завантаження...</p>}
       {isAdmin && isError && <p>Помилка завантаження</p>}
 
-      {isAdmin &&
-        orders.map((order) => (
-          <OrderAdmin key={order._id} order={order} />
-        ))}
+      {isAdmin && !isLoading && !isError && (
+        <>
+          <S.StatusFilter>
+            Статус замовлення
+            <SelectControl value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}>
+              <option value="">Усі статуси</option>
+              {Object.entries(statuses).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </SelectControl>
+          </S.StatusFilter>
+          {visibleOrders.length
+            ? visibleOrders.map((order) => <OrderAdmin key={order._id} order={order} />)
+            : <p>Замовлень за цим фільтром немає.</p>}
+        </>
+      )}
     </section>
   );
 };

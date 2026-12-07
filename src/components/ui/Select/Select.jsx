@@ -10,6 +10,7 @@ const CustomSelect = ({
   label,
   placeholder,
   onChange,
+  onKeyDown,
   value: externalValue, // Переименовали внешний проп
   defaultValue,        // Новый проп для дефолтного значения
   isInput,
@@ -175,6 +176,11 @@ const normalizedOptions = useMemo(() => {
     setQuery(""); // Очищаем текст в инпуте, если он был
   }
 
+  const handleKeyDown = (event) => {
+    onKeyDown?.(event);
+    if (event.key === "Enter" && event.defaultPrevented) setIsOpen(false);
+  };
+
   return (
     <S.SelectContainer ref={containerRef} className={className}>
       {label && <S.Label>{label}</S.Label>}
@@ -203,12 +209,14 @@ const normalizedOptions = useMemo(() => {
             placeholder={isMulti && selectedOptions?.length > 0 ? "" : placeholder}
             value={query}
             onChange={onChangeInput}
+            onKeyDown={handleKeyDown}
             onFocus={() => setIsOpen(true)}
             isOpenList={isOpen}
             tabIndex={tabIndex}
           />
         ) : (
-          <S.SelectButton type="button" disabled={disabled} isOpenList={isOpen} onClick={() => setIsOpen(!isOpen)}>
+          <S.SelectButton type="button" tabIndex={tabIndex} disabled={disabled} isOpenList={isOpen}
+            onKeyDown={handleKeyDown} onClick={() => setIsOpen(!isOpen)}>
             <div>
             {isMulti
               ? (selectedOptions?.length > 5 ? `Обрано: ${selectedOptions.length}` : "")

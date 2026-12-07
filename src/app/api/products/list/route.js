@@ -39,6 +39,9 @@ export const POST = async (request) => {
     if (!codeMatch) return Response.json({ error: "Некоректний код товару" }, { status: 400 });
     const hasCode = Boolean(codeMatch.$or || codeMatch.barcodes);
     Object.assign(filterParams, codeMatch);
+    if (body.markdownOnly === true) {
+      filterParams.price2 = { $exists: true, $ne: null };
+    }
 
     // Обработка сезона (если с фронта прилетает массив, используем напрямую, если строка — через split)
     if (season && season !== "null" && season?.length > 0) {
@@ -142,7 +145,7 @@ export const POST = async (request) => {
     const result = await Product.aggregate(pipeline);
 
     const products = result[0]?.data || [];
-    const total = result[0]?.meta[0]?.total || 0;
+    const total = result[0]?.meta[0]?.totalCount || 0;
     const pages = Math.ceil(total / limit);
 
     // Всегда возвращаем JSON структуру

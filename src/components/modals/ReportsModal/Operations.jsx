@@ -17,14 +17,10 @@ const Operations = ({ operations }) => {
   }, {});
 
 
-  const getSizes = (sizes) => {
-    return sizes.map(item => `${item.size}-${item.q}`).join(', ')
-  }
-
   return (
     <div>
-      <S.Title>Операції</S.Title>
-      <S.Table>
+      <S.Title className="day-report-section day-report-operations-title">Операції</S.Title>
+      <S.Table className="day-report-operations">
         <thead>
           <tr>
             <th>Код товара</th>
@@ -32,10 +28,13 @@ const Operations = ({ operations }) => {
             <th>Модель</th>
             <th>Ціна 1</th>
             <th>Ціна 2</th>
-            <th>Кількість</th>
-            <th>Розмір</th>
+            <th style={{ width: "1%", whiteSpace: "nowrap" }} aria-label="Кількість">
+              <abbr title="Кількість">К-ть</abbr>
+            </th>
+            <th style={{ width: "26%" }}>Розмір</th>
             <th>Ціна продажу</th>
             <th>Термінал</th>
+            <th>Телефон клієнта</th>
             <th>Коментар</th>
           </tr>
         </thead>
@@ -48,8 +47,8 @@ const Operations = ({ operations }) => {
             return (
               <React.Fragment key={type}>
                 {/* Строка-заголовок для группы */}
-                <tr style={{ backgroundColor: '#f5f5f5', fontWeight: 'bold' }}>
-                  <td colSpan={10} style={{ textAlign: 'left', paddingLeft: '10px', fontSize: "12px" }}>
+                <tr className="day-report-group" style={{ backgroundColor: '#f5f5f5', fontWeight: 'bold' }}>
+                  <td colSpan={11} style={{ textAlign: 'left' }}>
                     📦 {getOperationName(type, "ukr")}
                   </td>
                 </tr>
@@ -63,9 +62,19 @@ const Operations = ({ operations }) => {
                     <td>{item.product?.price2 ?? item.product?.price}</td>
                     <td>{item.product?.price2 ? item.product?.price : ""}</td>
                     <td>{item.quantity}</td>
-                    <td>{getSizes(item.size)}</td>
+                    <td>
+                      {item.size?.map(({ size, q }, index) => (
+                        <React.Fragment key={index}>
+                          {index > 0 && " "}
+                          <span style={{ whiteSpace: "nowrap" }}>
+                            {size}-{q}{index < item.size.length - 1 && ","}
+                          </span>
+                        </React.Fragment>
+                      ))}
+                    </td>
                     <td>{item.salePrice}</td>
                     <td>{item.terminal}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{item.clientPhone || "—"}</td>
                     <td>{item.comment}</td>
                   </tr>
                 ))}
@@ -74,7 +83,7 @@ const Operations = ({ operations }) => {
                 <tr style={{ fontWeight: 'bold', borderBottom: '2px solid #ccc' }}>
                   <td colSpan={5} style={{ textAlign: 'right' }}>Всього пар:</td>
                   <td>{totalQuantity}</td>
-                  <td colSpan={4}></td> {/* Пустые ячейки для выравнивания */}
+                  <td colSpan={5}></td> {/* Пустые ячейки для выравнивания */}
                 </tr>
               </React.Fragment>
             );

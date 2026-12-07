@@ -1,5 +1,5 @@
 import { create, useModal } from "@ebay/nice-modal-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ReactModal from "../ReactModal";
 import Head from "../components/Head/Head";
 import { useForm, FormProvider, Controller } from "react-hook-form";
@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getVendor, getColorSimple } from "@/data";
 import { getDateLocal } from "@/helpers/getDate";
+import { hasInvalidHryvniaRate } from "@/helpers/companyBalance";
 import InvoiceProduct from "./Product";
 import InvoiceList from "./InvoiceList";
 import { MODALS } from "@/constants/constants";
@@ -23,9 +24,10 @@ registerDynamicModal(MODALS.CURRENCY, import("@/components/modals/CurrencyModal/
 const InvoiceModal = create(({ id, company }) => {
   const { remove } = useModal(id);
   const [items, setItems] = useState([])
+  const submitting = useRef(false);
+  const submissionId = useRef(null);
   const [product, setProductState] = useState(null);
   const [list, setList] = useState([])
-  const [rateValue, setRateValue] = useState(null)
   const [selectedProductId, setSelectedProductId] = useState(""); 
   const {show: showRate} = useModal(MODALS.CURRENCY)
     const queryClient = useQueryClient();
@@ -59,18 +61,10 @@ const currency = watch('currency');
 const year = watch("season");
 const companyData = watch("company");
 
-useEffect(() => {
-  if (currency){
-    // Получаем чистый ID валюты (поддерживает и объект от Селекта, и просто число)
-    const currencyValue = typeof currency === 'object'
-      ? Number(currency?.value ?? currency?.id)
-      : Number(currency);
-    const foundRate = getRate(rate, currencyValue);
-    const currentRate = Number(typeof foundRate === 'object' ? foundRate?.rate : foundRate) || 1;
-
-    setRateValue(currentRate)
-  }
-}, [currency, rate]);
+const currencyValue = Number(typeof currency === "object" ? currency?.value ?? currency?.id : currency);
+const foundRate = getRate(rate, currencyValue);
+const rateValue = Number(typeof foundRate === "object" ? foundRate?.rate : foundRate);
+const hasRate = Number.isFinite(rateValue) && rateValue > 0 && !hasInvalidHryvniaRate(currencyValue, rateValue);
 
 useEffect(() => {
   if (companyData){
@@ -128,7 +122,8 @@ const addInvoiceMutation = useMutation({
 
 
 const onSubmit = async (data) => {
-  if (!rateValue || typeof currency !== "number"){
+  if (submitting.current) return;
+  if (!hasRate || !currencies.some(({ id }) => id === currencyValue)){
     toast.error("Необхідно проставити курс валюти!")
     return
   }
@@ -152,16 +147,23 @@ const onSubmit = async (data) => {
    
     const date = getDateLocal(dateToParse);
    data.rate = rateValue;
+   data.currency = currencyValue;
    data.items = items;
    data.total = items.reduce((sum, item) => sum + item.total, 0);
    data.totalUSD = Number((data.total / rateValue).toFixed(2));
    data.date = date
    data.totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
    
+    submitting.current = true;
     try {
-      await addInvoiceMutation.mutateAsync(data);
+      const timestamp = Math.floor(Date.now() / 1000).toString(16).padStart(8, "0");
+      submissionId.current ??= timestamp + Array.from(globalThis.crypto.getRandomValues(new Uint8Array(8)),
+        (byte) => byte.toString(16).padStart(2, "0")).join("");
+      await addInvoiceMutation.mutateAsync({ ...data, submissionId: submissionId.current });
     } catch (e){
       console.log(e)
+    } finally {
+      submitting.current = false;
     }
 
 };
@@ -214,10 +216,13 @@ const addItemToInvoice = ({quantity, sizes, price, id}) => {
     <ReactModal id={id} closeOnClickOutside={false}>
       <Wrapper>
         <S.ContainerModal>
-          <Head close={remove} title="Нова накладна" />
+          <Head close={() => { if (!submitting.current) remove(); }} title="Нова накладна" />
           <S.Content>
-            {rateValue && <S.Rate>Курс: {rateValue}
-              <Button type="button" onClick={() => showRate()}>Змінити курс</Button>
+            {Boolean(currencyValue) && <S.Rate>{hasRate ? `Курс: ${rateValue}` : "Курс не задано"}
+              <Button type="button" onClick={() => showRate({
+                initialCurrency: currencyValue,
+                onSaved: ({ currency }) => setValue("currency", Number(currency), { shouldDirty: true }),
+              })}>Змінити курс</Button>
            </S.Rate>}
             <FormProvider {...methods}>
               <S.Form onSubmit={handleSubmit(onSubmit)} autoComplete="on">
@@ -297,7 +302,9 @@ const addItemToInvoice = ({quantity, sizes, price, id}) => {
                   value={selectedProductId} 
                />
         
-                <Button type="submit">Провести</Button>
+                <Button type="submit" disabled={addInvoiceMutation.isPending}>
+                  {addInvoiceMutation.isPending ? "Збереження…" : "Провести"}
+                </Button>
               </S.Form>
             </FormProvider>
             {!!items?.length && <InvoiceList items={items} setItems={setItems}/>}

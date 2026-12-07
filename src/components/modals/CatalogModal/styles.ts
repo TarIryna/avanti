@@ -164,6 +164,28 @@ export const ImageWrapper = styled.div`
 
 
 
+export const ProductFeatures = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  &:empty {
+    display: none;
+  }
+
+  > .catalog-winter-icon {
+    position: static;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+
+    @media print {
+      width: 17mm;
+      height: 17mm;
+    }
+  }
+`
+
 export const InfoContainer = styled.div`
   display: flex;
   flex-direction: column;

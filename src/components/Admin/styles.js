@@ -8,6 +8,23 @@ export const Title = styled.h4`
     font-weight: 700;
 `
 
+export const StatusFilter = styled.label`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  font-size: 14px;
+
+  select {
+    min-height: 40px;
+    padding: 4px 8px;
+    border: 1px solid grey;
+    border-radius: 10px;
+    max-width: 100%;
+  }
+`
+
 export const CartWrapper = styled.div`
     margin: 20px 0;
     padding: 10px 20px;

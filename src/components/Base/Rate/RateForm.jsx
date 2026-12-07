@@ -6,11 +6,11 @@ import toast from 'react-hot-toast';
 import { getCurrencyName } from '@/data';
 import * as S from './styles'
 
-const RateForm = () => {
+const RateForm = ({ initialCurrency = null, onSaved }) => {
   const queryClient = useQueryClient();
   const methods = useForm({
         defaultValues: {
-           currency: null,
+           currency: initialCurrency,
            rate: null
         },
      });
@@ -23,10 +23,11 @@ const RateForm = () => {
   } = methods;
 
  const onSetRate = async() => {
-  const rate = watch('rate')
-  const currency = watch('currency')
+  const rate = Number(watch('rate'))
+  const currency = Number(watch('currency'))
   const data = {rate, currency}
-  if (!rate){
+  if (!currencies.some(({ id }) => id === currency) || !Number.isFinite(rate) || rate <= 0){
+    toast.error("Оберіть валюту і введіть курс більше нуля");
     return
   }
   try {
@@ -45,7 +46,8 @@ const RateForm = () => {
         result.newRate,
       ]);
       toast.success(`Задано курс ${result.newRate?.rate ?? ''} для валюты ${getCurrencyName(result.newRate?.currency ?? '')}`)
-      reset()
+      if (onSaved) onSaved(result.newRate);
+      else reset();
     }
   } catch (e) {
     console.log(e)

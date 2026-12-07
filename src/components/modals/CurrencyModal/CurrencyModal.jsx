@@ -4,7 +4,7 @@ import ReactModal from "../ReactModal";
 import { Wrapper, Container, Content } from "../styles";
 import Head from "../components/Head/Head";
 
-const CurrencyModal = create(({ id }) => {
+const CurrencyModal = create(({ id, initialCurrency, onSaved }) => {
   const { remove } = useModal(id);
   return (
     <ReactModal id={id} closeOnClickOutside={false}>
@@ -12,7 +12,13 @@ const CurrencyModal = create(({ id }) => {
         <Container>
           <Head close={remove} title="Курс валюти" />
           <Content>
-            <RateForm/>
+            <RateForm
+              initialCurrency={initialCurrency}
+              onSaved={onSaved ? (savedRate) => {
+                onSaved(savedRate);
+                remove();
+              } : undefined}
+            />
           </Content>
         </Container>
       </Wrapper>

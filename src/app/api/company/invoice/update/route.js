@@ -2,6 +2,29 @@ import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Invoice from "@/models/invoice";
 import Product from "@/models/product"; // Если нужно обновлять что-то в продуктах
+import { baseEmails } from "@/data/emails";
+import { getSectionAccess } from "@/lib/sectionAccess";
+
+export async function DELETE(req) {
+  const access = await getSectionAccess(baseEmails);
+  if (access !== "allowed") {
+    return new Response(null, { status: access === "unauthenticated" ? 401 : 403 });
+  }
+
+  const invoiceId = new URL(req.url).searchParams.get("invoiceId");
+  if (typeof invoiceId !== "string" || !/^[a-f\d]{24}$/i.test(invoiceId)) {
+    return NextResponse.json({ message: "Некоректний ідентифікатор накладної." }, { status: 400 });
+  }
+
+  try {
+    await connectToDB();
+    await Invoice.deleteOne({ _id: invoiceId });
+    return NextResponse.json({ status: "success" });
+  } catch (error) {
+    console.error("DELETE /api/company/invoice/update:", error);
+    return NextResponse.json({ message: "Не вдалося видалити накладну." }, { status: 500 });
+  }
+}
 
 export async function PUT(req) {
   try {

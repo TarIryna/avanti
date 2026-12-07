@@ -1,8 +1,10 @@
 import { create, useModal } from "@ebay/nice-modal-react";
+import { useRef } from "react";
 import ReactModal from "react-modal";
 import { Wrapper } from "../styles";
 import * as S from "./styles";
 import Operations from "./Operations";
+import PrintDayReportButton from "./PrintDayReportButton";
 import Head from "../components/Head/Head";
 import { getStaffName } from '@/data/staff';
 import { spendings as spendingTypes } from '@/data/spendings';
@@ -10,6 +12,7 @@ import { daySpendingSummary } from '@/helpers/daySpendingSummary';
 
 const ReportsModal = create(({ id, report, shop }) => {
  const modal = useModal(id);
+ const reportRef = useRef(null);
 
  const today = new Date();
  const formattedDate = today.toLocaleDateString('uk-UA', { timeZone: 'Europe/Kyiv' });
@@ -92,46 +95,49 @@ const ReportsModal = create(({ id, report, shop }) => {
       <Wrapper>
         <S.ModalContainer>
           <Head close={() => modal.remove()}/>
-          <S.TitleBlock>
-            <S.Date>{formattedDate}</S.Date>
-                     <S.SummarySection>
-              <h3>Працювали</h3>
-              {workers.length ? <S.SummaryList>
-                {workers.map(worker => <li key={worker.staff ?? 'unknown'}>
-                  <strong>{staffName(worker.staff)}</strong>
-                  <span>{worker.hours == null ? 'Години не вказано' : `${worker.hours} год.`}</span>
-                </li>)}
-              </S.SummaryList> : <p>Робочі години не внесено.</p>}
-            </S.SummarySection>
-            <S.Date>A{shop}</S.Date>
-                   <S.SummarySection>
-              <h3>Витрати — {formatMoney(totalExpenses)} грн</h3>
-              {expenses.length ? <S.SummaryList>
-                {expenses.map((expense, index) => <li key={expense._id || index}>
-                  <div>
-                    <strong>{spendingTypes.find(item => item.id === Number(expense.type))?.ukr || 'Витрати'}</strong>
-                    <S.ExpenseDetail>{staffName(expense.staff)}</S.ExpenseDetail>
-                    {String(expense.comment || '').trim() && <S.ExpenseDetail>{expense.comment}</S.ExpenseDetail>}
-                  </div>
-                  <strong>{formatMoney(expense.amount)} грн</strong>
-                </li>)}
-              </S.SummaryList> : <p>Витрат немає.</p>}
-            </S.SummarySection>
-            <S.RightBlock>
-              <S.TitleText>{totalSum}</S.TitleText>
-              <S.TitleText>{totalTerminal}</S.TitleText>
-              <S.TitleText>{totalSum - totalTerminal}</S.TitleText>
-            </S.RightBlock>
-            <S.RightBlock>
-              <S.TitleText>{totalBefore}</S.TitleText>
-              <S.TitleText>{totalOperations}</S.TitleText>
-              <S.TitleText>{report.total}</S.TitleText>
-            </S.RightBlock>
-          </S.TitleBlock>
+          <div><PrintDayReportButton reportRef={reportRef} /></div>
+          <div ref={reportRef}>
+            <S.TitleBlock className="day-report-modal-header">
+              <S.Date className="day-report-date">{formattedDate}</S.Date>
+              <S.SummarySection>
+                <h3>Працювали</h3>
+                {workers.length ? <S.SummaryList>
+                  {workers.map(worker => <li key={worker.staff ?? 'unknown'}>
+                    <strong>{staffName(worker.staff)}</strong>
+                    <span>{worker.hours == null ? 'Години не вказано' : `${worker.hours} год.`}</span>
+                  </li>)}
+                </S.SummaryList> : <p>Робочі години не внесено.</p>}
+              </S.SummarySection>
+              <S.Date className="day-report-date">A{shop}</S.Date>
+              <S.SummarySection>
+                <h3>Витрати — {formatMoney(totalExpenses)} грн</h3>
+                {expenses.length ? <S.SummaryList>
+                  {expenses.map((expense, index) => <li key={expense._id || index}>
+                    <div>
+                      <strong>{spendingTypes.find(item => item.id === Number(expense.type))?.ukr || 'Витрати'}</strong>
+                      <S.ExpenseDetail className="day-report-expense-detail">{staffName(expense.staff)}</S.ExpenseDetail>
+                      {String(expense.comment || '').trim() && <S.ExpenseDetail className="day-report-expense-detail">{expense.comment}</S.ExpenseDetail>}
+                    </div>
+                    <strong>{formatMoney(expense.amount)} грн</strong>
+                  </li>)}
+                </S.SummaryList> : <p>Витрат немає.</p>}
+              </S.SummarySection>
+              <S.RightBlock className="day-report-totals">
+                <S.TitleText>{totalSum}</S.TitleText>
+                <S.TitleText>{totalTerminal}</S.TitleText>
+                <S.TitleText>{totalSum - totalTerminal}</S.TitleText>
+              </S.RightBlock>
+              <S.RightBlock className="day-report-totals">
+                <S.TitleText>{totalBefore}</S.TitleText>
+                <S.TitleText>{totalOperations}</S.TitleText>
+                <S.TitleText>{report.total}</S.TitleText>
+              </S.RightBlock>
+            </S.TitleBlock>
 
-          {!!report.operations?.length && <S.Operations>
-               <Operations operations={report.operations}/>
-          </S.Operations>}
+            {!!report.operations?.length && <S.Operations>
+                 <Operations operations={report.operations}/>
+            </S.Operations>}
+          </div>
         </S.ModalContainer>
       </Wrapper>
     </ReactModal>

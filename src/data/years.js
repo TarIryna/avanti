@@ -158,6 +158,10 @@ export const years = [
   {
    "value": 40,
    "name": "2026-2 Зима"
+ },
+   {
+   "value": 41,
+   "name": "2027-1 Лето"
  }
 ]
 

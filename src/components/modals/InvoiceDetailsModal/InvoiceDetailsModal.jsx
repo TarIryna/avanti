@@ -1,5 +1,5 @@
 import { create, useModal } from "@ebay/nice-modal-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Wrapper } from "../styles";
 import ReactModal from "../ReactModal";
 import Head from "../components/Head/Head";
@@ -11,18 +11,23 @@ import toast from "react-hot-toast";
 import InvoiceProduct from "../InvoiceModal/Product";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import InvoiceList from "../InvoiceModal/InvoiceList";
+import { hasInvalidHryvniaRate } from "@/helpers/companyBalance";
 
 const InvoiceModal = create(({ item, id }) => {
   const { remove } = useModal(id);
   const queryClient = useQueryClient();
   // 1. Создаем локальный стейт для редактируемых товаров накладной
   const [invoiceItems, setInvoiceItems] = useState(item.items || []);
-  const [rateValue, setRateValue] = useState(Number(item.rate) || 1);
+  const isUsd = Number(item.currency) === 1;
+  const [rateValue, setRateValue] = useState(
+    isUsd ? 1 : hasInvalidHryvniaRate(item.currency, item.rate) ? "" : item.rate ?? ""
+  );
   const [invoiceDate, setInvoiceDate] = useState(
     item.date ? new Date(item.date).toISOString().slice(0, 10) : ""
   );
   const [comment, setComment] = useState(item.comment || "");
-  const [isSaving, setIsSaving] = useState(false);
+  const requestInProgress = useRef(false);
+  const [pendingAction, setPendingAction] = useState(null);
   const [list, setList] = useState([])
   const [selectedProductId, setSelectedProductId] = useState(""); 
   const [product, setProductState] = useState(null);
@@ -30,9 +35,9 @@ const InvoiceModal = create(({ item, id }) => {
   // Вычисляем общую сумму и количество на лету на основе измененных инпутов
   const currentTotalQuantity = invoiceItems.reduce((acc, current) => acc + Number(current.quantity || 0), 0);
   const currentTotalSum = invoiceItems.reduce((acc, current) => acc + (Number(current.price || 0) * Number(current.quantity || 0)), 0);
-  const currentTotalUSD = item.currency !== 1
-    ? (currentTotalSum / (Number(rateValue) || 1)).toFixed(2)
-    : currentTotalSum.toFixed(2);
+  const rate = isUsd ? 1 : Number(rateValue);
+  const hasRate = Number.isFinite(rate) && rate > 0 && !hasInvalidHryvniaRate(item.currency, rate);
+  const currentTotalUSD = hasRate ? (currentTotalSum / rate).toFixed(2) : null;
 
  const getList = async () => {
   const data = {company: item.company, year: item.season};
@@ -85,32 +90,57 @@ const addItemToInvoice = ({quantity, sizes, price, id}) => {
 
   // 2. Функция для сохранения изменений на бэкенд
   const handleSaveChanges = async () => {
+    if (requestInProgress.current) return;
     if (!invoiceDate) {
       toast.error("Укажите дату инвойса");
       return;
     }
 
-    if (!Number.isFinite(Number(rateValue)) || Number(rateValue) <= 0) {
-      toast.error("Курс должен быть больше нуля");
+    if (!hasRate) {
+      toast.error("Вкажіть дійсний курс валюти.");
       return;
     }
 
+    requestInProgress.current = true;
+    setPendingAction("save");
     try {
-      setIsSaving(true);
       await updateInvoiceMutation.mutateAsync({     
         invoiceId: item._id, // или item.id, в зависимости от вашей БД
           items: invoiceItems,
           total: currentTotalSum,
           totalQuantity: currentTotalQuantity,
           totalUSD: currentTotalUSD,
-          rate: Number(rateValue),
+          rate,
           date: invoiceDate,
           comment,
         });
     } catch (e) {
       console.error(e);
     } finally {
-      setIsSaving(false);
+      requestInProgress.current = false;
+      setPendingAction(null);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (requestInProgress.current || !window.confirm("Видалити цю накладну? Цю дію не можна скасувати.")) return;
+    requestInProgress.current = true;
+    setPendingAction("delete");
+    try {
+      const params = new URLSearchParams({ invoiceId: item._id });
+      const response = await fetch(`/api/company/invoice/update?${params}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("Не вдалося видалити накладну.");
+      queryClient.invalidateQueries({ queryKey: ["company", item.company] });
+      toast.success("Накладну видалено");
+      remove();
+    } catch (error) {
+      console.error(error);
+      toast.error("Не вдалося видалити накладну.");
+    } finally {
+      requestInProgress.current = false;
+      setPendingAction(null);
     }
   };
 
@@ -150,14 +180,7 @@ const updateInvoiceMutation = useMutation({
     }
   },
   onError: (error) => {
-    console.error("=== КРИТИЧЕСКАЯ ОШИБКА GETLIST ===");
-    console.error(e); 
-    
-    // 2. Вывод стек-трейса (покажет точную строку, где упал map)
-    console.log(e.stack); 
-    
-    // 3. Вывод текстового сообщения
-    console.log("Сообщение ошибки:", e.message); 
+    console.error(error);
     toast.error(error?.message);
   }
 });
@@ -166,7 +189,7 @@ const updateInvoiceMutation = useMutation({
     <ReactModal id={id} closeOnClickOutside={false}>
       <Wrapper>
         <S.Container>
-          <Head close={remove} title="Редагування накладної" />
+          <Head close={() => { if (!requestInProgress.current) remove(); }} title="Редагування накладної" />
           <S.Content>
               <S.Flex>
                 <S.Title>Дата: </S.Title>
@@ -205,16 +228,17 @@ const updateInvoiceMutation = useMutation({
                     min="0.000001"
                     step="any"
                     value={rateValue}
+                    disabled={isUsd}
                     onValueChange={(event) => setRateValue(event.target.value)}
                     aria-label="Курс валюты"
                     className="rate_input"
                 /> 
               </S.Flex>
               
-              {item.currency !== 1 && (
+              {!isUsd && (
                 <S.Flex>
                   <S.Title>Сума USD: </S.Title>
-                  <S.Text>{currentTotalUSD}</S.Text>
+                  <S.Text>{currentTotalUSD ?? "Курс не задано"}</S.Text>
                 </S.Flex>
               )}
 
@@ -238,11 +262,14 @@ const updateInvoiceMutation = useMutation({
                {product && <InvoiceProduct product={product} addToInvoice={addItemToInvoice} setProduct={handleUpdateProduct}/>}
 
               <S.ButtonsWrapper>
-                <Button variant="outline" onClick={remove} disabled={isSaving}>
+                <Button type="button" onClick={handleDelete} disabled={Boolean(pendingAction)}>
+                  {pendingAction === "delete" ? "Видалення…" : "Видалити накладну"}
+                </Button>
+                <Button type="button" variant="outline" onClick={remove} disabled={Boolean(pendingAction)}>
                   Скасувати
                 </Button>
-                <Button onClick={handleSaveChanges} disabled={isSaving}>
-                  {isSaving ? "Збереження..." : "Зберегти зміни"}
+                <Button type="button" onClick={handleSaveChanges} disabled={Boolean(pendingAction)}>
+                  {pendingAction === "save" ? "Збереження..." : "Зберегти зміни"}
                 </Button>
               </S.ButtonsWrapper>
           </S.Content>

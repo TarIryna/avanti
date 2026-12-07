@@ -1,14 +1,14 @@
 "use client";
 import { useState } from 'react';
 import { FormProvider, useForm, Controller } from 'react-hook-form';
-import { Select } from '../../ui';
+import { InputControl, Select } from '../../ui';
 import { colors, years, seasonData, types, genders, vendors, views, materialData, countries } from '@/data';
 import toast from 'react-hot-toast';
 import { registerDynamicModal } from '@/helpers/useDynamicModal';
 import { MODALS } from '@/constants/constants';
 import { useModal } from '@ebay/nice-modal-react';
 import CatalogCard from '../CatalogCard/CatalogCard';
-import { Form, Row, ListRevalue } from './styles';
+import { Form, Row, ListRevalue, MarkdownFilter } from './styles';
 import { Title, ButtonsConatainer, CheckButton } from '../styles';
 
 registerDynamicModal(
@@ -33,6 +33,7 @@ const CatalogPage = () => {
          country: [],     // для isMulti
          material: "",
          view: "",
+         markdownOnly: false,
       },
    });
 
@@ -267,6 +268,10 @@ const CatalogPage = () => {
                     />
    
                 </Row>
+                <MarkdownFilter>
+                  <InputControl type="checkbox" {...register("markdownOnly")} />
+                  Тільки уцінені
+                </MarkdownFilter>
                  <CheckButton type="submit">
                   Подивитись результат
                 </CheckButton>

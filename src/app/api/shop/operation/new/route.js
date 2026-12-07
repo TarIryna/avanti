@@ -10,23 +10,26 @@ import { giftBarcodeRequired, giftDate, giftNominals, isGiftBarcode, isGiftProdu
 import { findGiftBarcode } from "@/lib/giftPurchases";
 import { getSectionAccess } from "@/lib/sectionAccess";
 import GiftPurchase from "@/models/giftPurchase";
+import { saleCheckTotal } from "@/utils/saleCheck";
 
 class InsufficientDispatchStock extends Error {}
 class InvalidGiftReturn extends Error {}
+class InvalidExchange extends Error {}
 
 export const POST = async (request) => {
-  const { client, items, terminal, shop, type, addBarcodes = false } = await request.json();
+  const { client, items, terminal, shop, type: operationType, exchangeId, addBarcodes = false } = await request.json();
+  const isExchange = exchangeId !== undefined;
+  const type = isExchange ? undefined : operationType;
   const isSalePrice = type === OPERATION_TYPE.SALE || type === OPERATION_TYPE.RETURN;
   
   // Флаги типов операций на основе вашего справочника
-  const isSale = type === OPERATION_TYPE.SALE;              // id: 1 (Продаж)
   const isReturn = type === OPERATION_TYPE.RETURN;          // id: 2 (Повернення)
   const isArrival = type === OPERATION_TYPE.ARRIVAL;        // id: 3 (Прихід)
   const isDecrease = type === OPERATION_TYPE.DECREASE;      // id: 4 (Списання / Межмаг. транзит на shop 3)
   const isTransit = type === OPERATION_TYPE.TRANSIT;        // id: 5 (Передано в доставку на балансы 4, 5, 6)
 
   // Принудительно сохраняем shopKey как строку для работы с объектом sizes_all в JS
-  const shopKey = shop.toString();
+  const shopKey = String(shop);
   const shop3 = "3"; // Склад обычного транзита (ночные продажи)
   
   // Массив интернет-балансов "В дороге к клиенту"
@@ -34,9 +37,42 @@ export const POST = async (request) => {
   
   // Проверяем, относится ли текущий магазин операции к интернет-площадкам
   const isInternetShop = internetShops.includes(shopKey);
-  const isInternetSale = isSale && isInternetShop; // Финальная продажа интернет-заказа
 
   try {
+    let exchangeTerminalType;
+    let exchangeTerminalTotal;
+    let exchangeItems;
+    if (isExchange) {
+      if (await getSectionAccess(shopEmails) !== "allowed") {
+        return Response.json({ success: false, error: "Немає доступу до обміну." }, { status: 403 });
+      }
+      if (!["1", "2", "3"].includes(shopKey) || typeof exchangeId !== "string" ||
+        !/^[a-f0-9]{24}$/.test(exchangeId) || !Array.isArray(items) ||
+        items.some((item) => !item || ![OPERATION_TYPE.SALE, OPERATION_TYPE.RETURN].includes(item.type) ||
+          !Number.isSafeInteger(Number(item.code)) || Number(item.code) <= 0 ||
+          isGiftProduct(item.code) || item.giftBarcode != null ||
+          !Number.isSafeInteger(Math.round(item.salePrice * 100)) || item.salePrice < 0 ||
+          item.salePrice !== Math.round(item.salePrice * 100) / 100 ||
+          !Number.isSafeInteger(item.quantity) || !Array.isArray(item.size) || !item.size.length ||
+          item.size.some((size) => !size || typeof size.size !== "string" || !size.size ||
+            !Number.isSafeInteger(size.q) || size.q < 1) ||
+          item.quantity !== item.size.reduce((sum, size) => sum + size.q, 0))) {
+        return Response.json({ success: false, error: "Перевірте товари та кількість в обміні." }, { status: 400 });
+      }
+      const sales = items.filter((item) => item.type === OPERATION_TYPE.SALE);
+      const returns = items.filter((item) => item.type === OPERATION_TYPE.RETURN);
+      const saleTotal = saleCheckTotal(sales);
+      const returnTotal = saleCheckTotal(returns);
+      const difference = Math.round((saleTotal - returnTotal) * 100) / 100;
+      if (!sales.length || !returns.length || !Number.isFinite(difference) ||
+        !Number.isFinite(terminal) || terminal < 0 || terminal > Math.abs(difference) ||
+        terminal !== Math.round(terminal * 100) / 100) {
+        return Response.json({ success: false, error: "Додайте товари з обох боків та перевірте суму терміналом." }, { status: 400 });
+      }
+      exchangeTerminalType = difference >= 0 ? OPERATION_TYPE.SALE : OPERATION_TYPE.RETURN;
+      exchangeTerminalTotal = difference >= 0 ? saleTotal : returnTotal;
+      exchangeItems = [...returns, ...sales];
+    }
     const giftReturns = isReturn ? items.filter((item) => isGiftProduct(item.code) || item.giftBarcode != null) : [];
     if (giftReturns.length) {
       if (await getSectionAccess(shopEmails) !== "allowed") {
@@ -71,18 +107,22 @@ export const POST = async (request) => {
     const lastRate = await Rate.findOne().sort({ timestamp: -1 });
     const rate = lastRate?.rate ?? 45;
     
-    const operationId = `op_${Date.now()}`;
+    const operationId = isExchange ? `exchange_${exchangeId}` : `op_${Date.now()}`;
 
     const totalSum = isSalePrice ? items.reduce(
       (sum, item) => sum + item.salePrice * (item.quantity || 1),
       0
     ) : 0;
 
-    const processItem = async (item, session = null) => {
+    const processItem = async (item, session = null, exchangeTerminalPart = 0) => {
+        const type = isExchange ? item.type : operationType;
+        const isSale = type === OPERATION_TYPE.SALE;
+        const isReturn = type === OPERATION_TYPE.RETURN;
+        const isInternetSale = isSale && isInternetShop;
         const dispatchToRozetka = isRozetkaDispatch(item);
         const itemTotal = isSalePrice ? item.salePrice * (item.quantity || 1) : 0;
 
-        const terminalPart = isSalePrice && terminal && totalSum > 0
+        const terminalPart = isExchange ? exchangeTerminalPart : isSalePrice && terminal && totalSum > 0
           ? Math.round((itemTotal / totalSum) * terminal)
           : 0;
 
@@ -125,6 +165,7 @@ export const POST = async (request) => {
         const productQuery = Product.findOne({ code: item.code });
         const product = await (session ? productQuery.session(session) : productQuery);
         if (!product && dispatchToRozetka) throw new InsufficientDispatchStock();
+        if (!product && isExchange) throw new InvalidExchange(`Товар ${item.code} не знайдено.`);
 
         // Множитель количества для записи в историю операций
         const multiplier = [OPERATION_TYPE.SALE, OPERATION_TYPE.DECREASE, OPERATION_TYPE.TRANSIT].includes(type) ? -1 : 1;
@@ -133,6 +174,14 @@ export const POST = async (request) => {
         if (product) {
           const sizesAll = product.get("sizes_all");
           const sizes = product.get("sizes");
+          if (isExchange && isSale) {
+            const needed = new Map();
+            for (const { size, q } of item.size) needed.set(size, (needed.get(size) ?? 0) + q);
+            for (const [size, quantity] of needed) {
+              const available = sizesAll[shopKey]?.find((entry) => entry.size === size)?.q ?? 0;
+              if (available < quantity) throw new InvalidExchange(`Товар ${item.code}, розмір ${size}: недостатньо залишку.`);
+            }
+          }
           if (dispatchToRozetka) {
             const neededBySize = new Map();
             for (const { size, q } of item.size) {
@@ -273,6 +322,7 @@ export const POST = async (request) => {
    
         // Автоматическое формирование красивых лог-комментариев
         let autoComment = item.comment ?? null;
+        if (isExchange) autoComment = autoComment ? `Обмін · ${autoComment}` : "Обмін";
         if (isArrival) autoComment = `${item.comment ?? ''}`.trim();
         if (isDecrease) autoComment = `${item.comment ?? ''} `.trim();
         
@@ -295,8 +345,8 @@ export const POST = async (request) => {
           size: item.size,
           code: item.code,
           quantity: currentQuantity,
-          terminal: terminalPart / (-1 * currentQuantity || 1),
-          operationId,
+          terminal: isExchange ? terminalPart / item.quantity : terminalPart / (-1 * currentQuantity || 1),
+          operationId: isExchange ? `${operationId}_${type}` : operationId,
           sourceOperationId: item.sourceOperationId,
           type,
           shop: Number(shop), // ИСПРАВЛЕНО: Принудительное приведение к числу для схемы Mongoose
@@ -306,7 +356,27 @@ export const POST = async (request) => {
         };
     };
 
-    if (giftReturns.length || items.some(isRozetkaDispatch)) {
+    if (isExchange) {
+      await db.connection.transaction(async (session) => {
+        if (await Operation.exists({ _id: exchangeId, operationId: `${operationId}_${OPERATION_TYPE.RETURN}`, shop: Number(shop) }).session(session)) return;
+        const operations = [];
+        let processedTotal = 0;
+        let allocatedCents = 0;
+        for (const item of exchangeItems) {
+          let terminalPart = 0;
+          if (terminal && item.type === exchangeTerminalType) {
+            processedTotal += item.salePrice * item.quantity;
+            const cents = Math.round(processedTotal / exchangeTerminalTotal * terminal * 100);
+            terminalPart = (cents - allocatedCents) / 100;
+            allocatedCents = cents;
+          }
+          const operation = await processItem(item, session, terminalPart);
+          if (!operations.length) operation._id = exchangeId;
+          operations.push(operation);
+        }
+        await Operation.insertMany(operations, { session });
+      });
+    } else if (giftReturns.length || items.some(isRozetkaDispatch)) {
       await db.connection.transaction(async (session) => {
         const operations = [];
         for (const item of items) operations.push(await processItem(item, session));
@@ -319,6 +389,9 @@ export const POST = async (request) => {
     return new Response(JSON.stringify({ success: true }), { status: 201 });
 
   } catch (error) {
+    if (error instanceof InvalidExchange) {
+      return Response.json({ success: false, error: error.message }, { status: 409 });
+    }
     if (error instanceof InvalidGiftReturn) {
       return Response.json({ success: false, error: error.message }, { status: 409 });
     }

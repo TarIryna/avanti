@@ -17,18 +17,15 @@ export const metadata = {
 };
 
 const RootLayout = async ({ children }) => {
-  let initialRate = [{currency: 1, rate: 45}, {currency: 3, rate: 52}]; 
+  let initialRate = [];
 
    try {
     // 🌟 ПОДКЛЮЧАЕМСЯ К БАЗЕ И ЗАПРАШИВАЕМ КУРС СТРОГО НА СЕРВЕРЕ
     await connectToDB();
-    const lastRateUsd = await Rate.findOne({currency: 2}).sort({ timestamp: -1 }).lean();
-    const lastRateEur = await Rate.findOne({currency: 3}).sort({ timestamp: -1 }).lean();
-    if (lastRateUsd && lastRateUsd.rate && lastRateEur && lastRateEur.rate) {
-      const initialRateUsd = JSON.parse(JSON.stringify(lastRateUsd));
-      const initialRateEur = JSON.parse(JSON.stringify(lastRateEur));
-      initialRate = [initialRateUsd, initialRateEur]; 
-    }
+    const rates = await Promise.all([2, 3].map((currency) =>
+      Rate.findOne({ currency }).sort({ createdAt: -1, _id: -1 }).select("currency rate -_id").lean()
+    ));
+    initialRate = rates.filter(Boolean);
   
   } catch (error) {
     console.error("Помилка завантаження курсу в RootLayout:", error);

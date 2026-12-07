@@ -8,6 +8,11 @@ export const priceSaleItem = (item, client, discount = item.manualDiscount || 0)
   salePrice: Math.max(0, roundMoney(Number(salePrice(item, client)) - (Number(discount) || 0))),
 });
 
+export const priceExchangeItem = (item, client) =>
+  item.returnPrice === undefined || item.returnPrice === ''
+    ? priceSaleItem(item, client)
+    : { ...item, salePrice: Number(item.returnPrice) };
+
 export const saleCheckTotal = items => roundMoney(items.reduce(
   (sum, item) => sum + Number(item.salePrice) * (item.quantity || 1), 0,
 ));

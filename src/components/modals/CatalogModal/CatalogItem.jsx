@@ -1,6 +1,7 @@
 "use client";
 
 import ImageWrapper from "@/components/Product/ImageWrapper";
+import WinterIcon from "@/components/Base/CatalogCard/WinterIcon";
 import * as S from "./styles";
 import SizesInfo from "@/components/Base/SizesInfo";
 import Image from "next/image";
@@ -30,35 +31,29 @@ const CatalogItem = ({ item }) => {
             <S.Code>{`код: ${item.code}`}</S.Code>
             <SizesInfo item={item} isTextHidden />
         
-          {isSale ? (
             <S.InfoContainer>
-              <S.PriceWrapper >
-                <S.LastPrice>{item.price2} грн.</S.LastPrice>
-                <S.SalePrice>{item.price} грн.</S.SalePrice>
-              </S.PriceWrapper>
-
-                         {item.material === 1 && <S.LabelWrapper>
-              <p>Матеріал верху - натуральна шкіра</p>
-              <div>
-              <Image src="/leather2.png" width="80" height="100" alt="leather"/>
-              </div>
-            </S.LabelWrapper>}
-            
+              {isSale ? (
+                <S.PriceWrapper>
+                  <S.LastPrice>{item.price2} грн.</S.LastPrice>
+                  <S.SalePrice>{item.price} грн.</S.SalePrice>
+                </S.PriceWrapper>
+              ) : (
+                <S.PriceContainer>
+                  <S.Price>{item.price ?? 0} грн.</S.Price>
+                </S.PriceContainer>
+              )}
+              <S.ProductFeatures>
+                {item.material === 1 && (
+                  <S.LabelWrapper>
+                    <p>Матеріал верху - натуральна шкіра</p>
+                    <div>
+                      <Image src="/leather2.png" width={isSale ? 80 : 50} height={isSale ? 100 : 50} alt="leather" />
+                    </div>
+                  </S.LabelWrapper>
+                )}
+                <WinterIcon className="catalog-winter-icon" season={item.season} />
+              </S.ProductFeatures>
             </S.InfoContainer>
-          ) : (
-            <S.InfoContainer>
-            <S.PriceContainer>
-              <S.Price>{item.price ?? 0} грн.</S.Price>
-            </S.PriceContainer>
-            {item.material === 1 && <S.LabelWrapper>
-              <p>Матеріал верху - натуральна шкіра</p>
-              <div>
-              <Image src="/leather2.png" width="50" height="50" alt="leather"/>
-              </div>
-            </S.LabelWrapper>}
-
-            </S.InfoContainer>
-          )}
         </S.CardWrapper>
       )}
     </>

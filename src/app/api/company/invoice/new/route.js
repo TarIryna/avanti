@@ -8,10 +8,16 @@ import Invoice from "@/models/invoice";
 // ========================
 
 export async function POST(req) {
+  let submissionId;
   try {
     await connectToDB();
 
-    const body = await req.json();
+    const { submissionId: id, ...body } = await req.json();
+    if (id !== undefined && (typeof id !== "string" || !/^[a-f0-9]{24}$/.test(id))) {
+      return NextResponse.json({ message: "Некоректний ідентифікатор запиту." }, { status: 400 });
+    }
+    submissionId = id;
+    if (submissionId) body._id = submissionId;
 
     // Создаем накладную
     const invoice = await Invoice.create(body);
@@ -137,6 +143,9 @@ export async function POST(req) {
     );
 
   } catch (error) {
+    if (submissionId && error.code === 11000 && error.keyPattern?._id === 1) {
+      return NextResponse.json({ status: "success" });
+    }
     console.error("POST /api/invoice/new error:", error);
 
     return NextResponse.json(

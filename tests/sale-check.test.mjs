@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const asModule = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const basePrice = asModule(await readFile(new URL('../src/utils/salePrice.js', import.meta.url), 'utf8'));
 const source = await readFile(new URL('../src/utils/saleCheck.js', import.meta.url), 'utf8');
-const { priceSaleItem, changeSaleClient, saleCheckTotal } = await import(asModule(source.replace("'./salePrice.js'", JSON.stringify(basePrice))));
+const { priceSaleItem, priceExchangeItem, changeSaleClient, saleCheckTotal } = await import(asModule(source.replace("'./salePrice.js'", JSON.stringify(basePrice))));
 
 const item = { code: '123456', price: 1000, salePrice: 1000, quantity: 2, size: [{ size: '36', q: 2 }] };
 
@@ -53,6 +53,16 @@ test('prices cannot become negative and receipt totals are rounded to cents', ()
   assert.equal(saleCheckTotal([{ salePrice: 0.1, quantity: 1 }, { salePrice: 0.2, quantity: 1 }]), 0.3);
 });
 
+test('exchange applies client discounts while preserving an explicit receipt price', () => {
+  const client = { discount: 10 };
+  assert.equal(priceExchangeItem(item, client).salePrice, 900);
+  assert.equal(priceExchangeItem({ ...item, manualDiscount: 50 }, client).salePrice, 850);
+  assert.equal(priceExchangeItem({ ...item, returnPrice: '1000' }, client).salePrice, 1000);
+  assert.equal(priceExchangeItem({ ...item, returnPrice: '0' }, client).salePrice, 0);
+  assert.equal(priceExchangeItem({ ...item, returnPrice: '' }, client).salePrice, 900);
+  assert.equal(priceExchangeItem(item, null).salePrice, 1000);
+});
+
 test('sale API saves the discount comment and recalculated client, price and terminal allocation', async () => {
   let saved;
   const document = {
@@ -77,4 +87,55 @@ test('sale API saves the discount comment and recalculated client, price and ter
   assert.equal(saved[0].salePrice, 850);
   assert.equal(saved[0].quantity, -2);
   assert.equal(saved[0].terminal, 250);
+});
+
+test('exchange saves both movements once and applies terminal payment to the net refund', async () => {
+  const constants = await import(asModule(await readFile(new URL('../src/constants/constants.js', import.meta.url), 'utf8')));
+  const { SALE, RETURN } = constants.OPERATION_TYPE;
+  const session = {};
+  const document = {
+    _id: 'product-id', sizes: [{ size: '36', q: 0 }], sizes_all: { 1: [{ size: '36', q: 0 }] },
+    get(key) { return this[key]; }, markModified() {},
+    async save(options) { assert.equal(options.session, session); },
+  };
+  let saved = [];
+  let writes = 0;
+  const context = vm.createContext({
+    ...constants, Response, console, saleCheckTotal, shopEmails: [],
+    isGiftProduct: () => false,
+    getSectionAccess: async () => 'allowed',
+    connectToDB: async () => ({ connection: { transaction: (run) => run(session) } }),
+    Product: { findOne: () => ({ session: async (active) => {
+      assert.equal(active, session);
+      return document;
+    } }) },
+    Rate: { findOne: () => ({ sort: async () => ({ rate: 45 }) }) },
+    Operation: {
+      exists: ({ _id }) => ({ session: async () => saved.some((entry) => entry._id === _id) }),
+      insertMany: async (operations, options) => {
+        assert.equal(options.session, session);
+        saved = operations;
+        writes++;
+      },
+    },
+  });
+  const route = await readFile(new URL('../src/app/api/shop/operation/new/route.js', import.meta.url), 'utf8');
+  vm.runInContext(route.replace(/^import .*;\r?\n/gm, '').replace('export const POST', 'var POST'), context);
+  const payload = {
+    shop: '1', exchangeId: 'abcdef0123456789abcdef01', terminal: 100.25,
+    client: { phone: '111' },
+    items: [{ ...item, salePrice: 900, type: SALE }, { ...item, type: RETURN }],
+  };
+  const post = (body) => context.POST({ json: async () => body });
+  assert.equal((await post({ ...payload, terminal: 200.01 })).status, 400);
+  assert.equal((await post(payload)).status, 201);
+  assert.equal(saved[0].type, RETURN);
+  assert.equal(saved[0].quantity, 2);
+  assert.equal(saved[1].type, SALE);
+  assert.equal(saved[1].quantity, -2);
+  assert.ok(saved.every((entry) => entry.clientPhone === '111'));
+  assert.equal(saved.reduce((sum, row) => sum - row.quantity * row.terminal, 0), -100.25);
+  assert.equal(document.sizes_all[1][0].q, 0);
+  assert.equal((await post(payload)).status, 201);
+  assert.equal(writes, 1);
 });

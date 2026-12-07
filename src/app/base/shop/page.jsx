@@ -2,9 +2,10 @@
 import { InputControl } from '@/components/ui/Input/Input';
 
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import Operations from "@/components/modals/ReportsModal/Operations";
+import PrintDayReportButton from "@/components/modals/ReportsModal/PrintDayReportButton";
 import ButtonArrival from "@/components/Shop/ButtonArrival";
 import { spendings as spendingTypes } from "@/data/spendings";
 import * as S from "./styles";
@@ -31,6 +32,7 @@ const ShopReportPage = () => {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const reportRef = useRef(null);
 
   const loadReport = async (event) => {
     event.preventDefault();
@@ -86,37 +88,40 @@ const ShopReportPage = () => {
 
       {report && (
         <S.Report>
-          <S.ReportTitle>Магазин {report.shop} · {date}</S.ReportTitle>
-          <S.Metrics>
-            <S.Metric><span>Залишок товару</span><strong>{report.total ?? 0} пар</strong></S.Metric>
-            <S.Metric><span>Зміна кількості за день</span><strong>{netQuantity} пар</strong></S.Metric>
-            <S.Metric><span>Продажі / повернення</span><strong>{formatMoney(salesTotal)}</strong></S.Metric>
-            <S.Metric><span>Оплата терміналом</span><strong>{formatMoney(terminalTotal)}</strong></S.Metric>
-            <S.Metric><span>Готівка</span><strong>{formatMoney(salesTotal - terminalTotal)}</strong></S.Metric>
-            <S.Metric><span>Витрати</span><strong>{formatMoney(totalSpendings)}</strong></S.Metric>
-          </S.Metrics>
+          <PrintDayReportButton reportRef={reportRef} />
+          <div ref={reportRef}>
+            <S.ReportTitle className="day-report-heading">Магазин {report.shop} · {date}</S.ReportTitle>
+            <S.Metrics className="day-report-summary">
+              <S.Metric><span>Залишок товару</span><strong>{report.total ?? 0} пар</strong></S.Metric>
+              <S.Metric><span>Зміна кількості за день</span><strong>{netQuantity} пар</strong></S.Metric>
+              <S.Metric><span>Продажі / повернення</span><strong>{formatMoney(salesTotal)}</strong></S.Metric>
+              <S.Metric><span>Оплата терміналом</span><strong>{formatMoney(terminalTotal)}</strong></S.Metric>
+              <S.Metric><span>Готівка</span><strong>{formatMoney(salesTotal - terminalTotal)}</strong></S.Metric>
+              <S.Metric><span>Витрати</span><strong>{formatMoney(totalSpendings)}</strong></S.Metric>
+            </S.Metrics>
 
-          <S.SectionTitle>Операції ({operations.length})</S.SectionTitle>
-          <S.TableScroll><Operations operations={operations} /></S.TableScroll>
+            <S.SectionTitle className="day-report-section">Операції ({operations.length})</S.SectionTitle>
+            <S.TableScroll><Operations operations={operations} /></S.TableScroll>
 
-          <S.SectionTitle>Витрати ({report.spendings?.length || 0})</S.SectionTitle>
-          {report.spendings?.length ? (
-            <S.TableScroll>
-              <S.Table>
-                <thead><tr><th>Тип</th><th>Сума</th><th>Коментар</th><th>Час</th></tr></thead>
-                <tbody>
-                  {report.spendings.map((spending) => (
-                    <tr key={spending._id}>
-                      <td>{getSpendingName(spending.type)}</td>
-                      <td>{formatMoney(spending.amount)}</td>
-                      <td>{spending.comment || "—"}</td>
-                      <td>{new Date(spending.createdAt).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" })}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </S.Table>
-            </S.TableScroll>
-          ) : <S.Empty>Витрат за цей день немає.</S.Empty>}
+            <S.SectionTitle className="day-report-section">Витрати ({report.spendings?.length || 0})</S.SectionTitle>
+            {report.spendings?.length ? (
+              <S.TableScroll>
+                <S.Table>
+                  <thead><tr><th>Тип</th><th>Сума</th><th>Коментар</th><th>Час</th></tr></thead>
+                  <tbody>
+                    {report.spendings.map((spending) => (
+                      <tr key={spending._id}>
+                        <td>{getSpendingName(spending.type)}</td>
+                        <td>{formatMoney(spending.amount)}</td>
+                        <td>{spending.comment || "—"}</td>
+                        <td>{new Date(spending.createdAt).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" })}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </S.Table>
+              </S.TableScroll>
+            ) : <S.Empty>Витрат за цей день немає.</S.Empty>}
+          </div>
         </S.Report>
       )}
     </section>

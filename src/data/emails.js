@@ -8,5 +8,6 @@ export const shopEmails = [
 export const baseEmails = [
     'tar86irina@gmail.com',
     'sanichjulia@gmail.com',
-    'romacmarina@gmail.com'
+    'romacmarina@gmail.com',
+    'romats@ukr.net'
 ]

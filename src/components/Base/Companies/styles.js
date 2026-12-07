@@ -1,4 +1,3 @@
-import { media } from "@/styles/mediaBrakepoints";
 import styled from "@emotion/styled";
 
 export const Title = styled.div`
@@ -10,26 +9,33 @@ export const Title = styled.div`
 `
 
 export const Form = styled.form`
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(4, 300px);
-    gap: 10px;
-    width: 100%;
-
-    ${media.desktopSm}{
-        grid-template-columns: repeat(3, 1fr);
-    }
-
-      ${media.tablet}{
-     grid-template-columns: repeat(2, 1fr);
-    }
-
-    button {
-    min-height: 40px;
-    }
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 5fr);
+  align-items: end;
+  gap: 8px;
 
   @media screen and (max-width: 767px) {
-    grid-template-columns: minmax(0, 1fr); min-width: 0;
+    gap: 4px;
+  }
+`
+
+export const CompanyActions = styled.div`
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+
+  > button {
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  @media screen and (max-width: 767px) {
+    gap: 4px;
+
+    > button {
+      padding-inline: 4px;
+      font-size: 12px;
+    }
   }
 `
 

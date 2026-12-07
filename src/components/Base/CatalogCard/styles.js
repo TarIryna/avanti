@@ -33,6 +33,18 @@ export const ImageWrapper = styled.div`
 
 
 
+export const WinterIcon = styled.span`
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: #145c93;
+`
+
 export const Info = styled.div`
     font-size: 10px;
     padding: 0 10px;

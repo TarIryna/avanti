@@ -123,35 +123,19 @@ const NewProductPage = () => {
   }, [category])
 
   const handleKeyDown = (e) => {
-  // Проверяем, что нажат именно Enter
-  if (e.key === "Enter") {
-    // Предотвращаем стандартную отправку формы по Enter
-    e.preventDefault(); 
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    e.preventDefault();
 
-    // Находим все элементы на странице, которые могут принимать фокус и имеют tabIndex > 0
-    const focusableElements = Array.from(
-      document.querySelectorAll("input, select, textarea, button, [tabindex]")
-    )
-      .filter((el) => !el.disabled && el.tabIndex > 0) // Убираем отключенные и элементы без явного tabIndex
-      .sort((a, b) => a.tabIndex - b.tabIndex); // Сортируем строго по порядку: 1, 2, 3...
+    const field = e.currentTarget;
+    const form = field.form;
+    if (!form) return;
 
-    // Находим индекс текущего инпута в этом массиве
-    const currentIndex = focusableElements.indexOf(e.target);
-
-    // Если нашли текущий и за ним есть следующий элемент — переносим на него фокус
-    if (currentIndex !== -1 && focusableElements[currentIndex + 1]) {
-      focusableElements[currentIndex + 1].focus();
-    } else {
-      // Если это было последнее поле с табиндексом, опционально можно вызвать отправку формы
-      // или просто убрать фокус: e.target.blur();
-    }
-  }
-
-  // Не забываем вызвать внешний onKeyDown, если он был передан пропсом
-  if (typeof onKeyDown === "function") {
-    onKeyDown(e);
-  }
-};
+    const fields = Array.from(form.querySelectorAll("[tabindex]"))
+      .filter((element) => element.tabIndex > 0 && !element.matches(":disabled") && element.getClientRects().length > 0)
+      .sort((a, b) => a.tabIndex - b.tabIndex);
+    const index = fields.indexOf(field);
+    if (index >= 0) fields[index + 1]?.focus();
+  };
 
 
   const onSubmit = async(data) => {
@@ -558,7 +542,7 @@ const NewProductPage = () => {
     
 </S.Row>
 </S.Flex>
-          <button type="submit">Создать товар</button>
+          <button type="submit" tabIndex={22}>Создать товар</button>
 
         </S.Form>
       </FormProvider>
