@@ -2,8 +2,8 @@ import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 
-export async function getSectionAccess(allowedEmails) {
-  const session = await getServerSession(authOptions);
+export async function getSectionAccess(allowedEmails, session = undefined) {
+  if (session === undefined) session = await getServerSession(authOptions);
   if (!session) return "unauthenticated";
   const email = session?.user?.email?.trim().toLowerCase();
   const isAllowed = email && allowedEmails.some(

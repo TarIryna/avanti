@@ -14,7 +14,7 @@ function nonBlank(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-function positiveKopiykas(amount: unknown): number | null {
+export function positiveKopiykas(amount: unknown): number | null {
   if (typeof amount !== "number" || !Number.isFinite(amount)) return null;
   const scaled = amount * 100;
   const whole = Math.round(scaled);
@@ -28,7 +28,8 @@ function validDate(value: unknown): value is string | Date {
   return (value instanceof Date || nonBlank(value)) && Number.isFinite(new Date(value).getTime());
 }
 
-function liqPayEvent(payment: NonNullable<FiscalizationOrder["payment"]>): PaymentEvent | null {
+export function liqPayEvent(payment: NonNullable<FiscalizationOrder["payment"]>): PaymentEvent | null {
+  if (payment.method !== "liqpay") return null;
   const amount = positiveKopiykas(payment.amount);
   const reference = payment.providerPaymentId || payment.providerOrderId;
   if (payment.status !== "paid" || payment.sandbox !== false || payment.currency !== "UAH" ||
@@ -56,6 +57,7 @@ export function checkFiscalizationEligibility(
   if (context.source !== "avanti") reasons.add("unsupported_source");
   if (!eligibleOrderStatuses.has(order.status ?? "")) reasons.add("order_status_ineligible");
   if (!nonBlank(context.fopId)) reasons.add("seller_missing");
+  if (context.requireRegister && !nonBlank(context.registerId)) reasons.add("register_missing");
 
   switch (context.fiscalizationStatus) {
     case "not_issued": break;
@@ -63,10 +65,13 @@ export function checkFiscalizationEligibility(
     case "issued_external": reasons.add("receipt_already_registered"); break;
     case "processing": reasons.add("fiscalization_in_progress"); break;
     case "failed":
+    case "submission_unknown":
     case "reconcile_required": reasons.add("fiscalization_reconciliation_required"); break;
     default: reasons.add("receipt_history_unknown");
   }
-  if (nonBlank(context.registeredFiscalNumber)) reasons.add("receipt_already_registered");
+  if (nonBlank(context.registeredFiscalNumber) || context.registeredPaymentEvent) reasons.add("receipt_already_registered");
+  if (context.registeredPrepaymentReceipt) reasons.add("prepayment_receipt_registered");
+  if (context.reservedOperation) reasons.add("operation_already_reserved");
   if (nonBlank(order.check)) reasons.add("receipt_history_unknown");
 
   const total = positiveKopiykas(order.totalPrice);
@@ -93,7 +98,14 @@ export function checkFiscalizationEligibility(
   let payment: PaymentEvent | null = null;
   let method: SettlementMethod | undefined;
   const managerPayment = context.managerPayment;
-  if (order.payment?.method === "liqpay") {
+  const paymentControl = context.novaPoshtaPaymentControl;
+  if (paymentControl) {
+    method = "cash_on_delivery";
+    if (order.payment?.status !== "refunded" && confirmedManagerEvent(paymentControl.payment) &&
+        paymentControl.payment.method === method) {
+      payment = paymentControl.payment;
+    }
+  } else if (order.payment?.method === "liqpay") {
     method = "liqpay";
     if (order.payment.sandbox === true) reasons.add("sandbox_payment");
     payment = liqPayEvent(order.payment);
@@ -107,12 +119,20 @@ export function checkFiscalizationEligibility(
 
   if (!method) reasons.add("payment_method_unknown");
   else {
-    const rule = context.paymentRules?.[method];
-    if (rule === "not_required") reasons.add("fiscalization_not_required");
-    else if (rule !== "required") reasons.add("payment_rule_undefined");
+    for (const actualMethod of [method, ...(paymentControl?.prepaymentMethods ?? [])]) {
+      const rule = context.paymentRules?.[actualMethod];
+      if (rule === "not_required") reasons.add("fiscalization_not_required");
+      else if (rule !== "required") reasons.add("payment_rule_undefined");
+    }
   }
   if (!payment) reasons.add("payment_unconfirmed");
-  else if (total !== null && payment.amountInKopiykas !== total) reasons.add("payment_amount_mismatch");
+  else {
+    const advance = paymentControl?.prepaymentAmountInKopiykas ?? 0;
+    if (!Number.isSafeInteger(advance) || advance < 0 ||
+        (total !== null && payment.amountInKopiykas !== total - advance)) {
+      reasons.add("payment_amount_mismatch");
+    }
+  }
 
   const [firstReason, ...otherReasons] = reasons;
   if (firstReason) return { eligible: false, reasons: [firstReason, ...otherReasons] };

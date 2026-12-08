@@ -9,6 +9,7 @@ import { connectToDB } from "@/utils/database";
 import { loadActivePromOrders, loadActiveRozetkaOrders } from "@/lib/marketplaces/activeOrders";
 import styles from "./styles.module.css";
 import OrderStatusActions from "./OrderStatusActions";
+import WebsiteOrderTabs from "./WebsiteOrderTabs";
 
 const statusLabels = {
   new: "Нове",
@@ -95,6 +96,7 @@ export default async function OnlineOrderQueue() {
   return (
     <section className={`container page ${styles.shop}`}>
       <Link href="/shop">← До магазинів</Link>
+      <WebsiteOrderTabs tab="queue" />
       <h1>Онлайн-замовлення до обробки</h1>
       {failures.length > 0 && (
         <p role="alert">Не вдалося завантажити замовлення з {failures.join(", ")}. Оновіть сторінку, щоб спробувати ще раз.</p>

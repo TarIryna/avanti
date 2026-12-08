@@ -14,6 +14,7 @@ export type FiscalizationStatus =
   | "issued"
   | "issued_external"
   | "failed"
+  | "submission_unknown"
   | "reconcile_required";
 
 export interface PaymentEvent {
@@ -24,6 +25,12 @@ export interface PaymentEvent {
   confirmedAt: string | Date;
   reference: string;
   sandbox: boolean;
+}
+
+export interface NovaPoshtaPaymentControl {
+  payment: PaymentEvent & { method: "cash_on_delivery" };
+  prepaymentAmountInKopiykas: number | null;
+  prepaymentMethods?: readonly SettlementMethod[];
 }
 
 export interface FiscalReceiptItem {
@@ -45,6 +52,50 @@ export interface FiscalReceiptData {
   items: readonly FiscalReceiptItem[];
   payment: PaymentEvent;
   totalInKopiykas: number;
+}
+
+export interface FiscalOperationPayment {
+  eventKey: string;
+  method: SettlementMethod;
+  role: "prepayment" | "final";
+  amountInKopiykas: number;
+  paidAt: string;
+  reference: string;
+}
+
+export interface FiscalOperationSnapshot {
+  operationId: string;
+  orderId: string;
+  orderNumber: string | null;
+  source: "avanti";
+  shopId: 6;
+  fopId: string;
+  registerId: string;
+  ttn: string;
+  shipmentReceivedAt: string;
+  currency: "UAH";
+  fullAmountInKopiykas: number;
+  prepaymentInKopiykas: number;
+  finalAmountInKopiykas: number;
+  items: readonly Readonly<Omit<FiscalReceiptItem, "discountInKopiykas"> & {
+    discountInKopiykas: number | null;
+    nameSource: "catalog";
+  }>[];
+  payments: readonly Readonly<FiscalOperationPayment>[];
+  comment: string;
+}
+
+export interface PreparedFiscalOperation {
+  source: "avanti";
+  orderId: string;
+  kind: "sale";
+  idempotencyKey: string;
+  eventKeys: readonly string[];
+  fopId: string;
+  registerId: string;
+  snapshot: Readonly<FiscalOperationSnapshot>;
+  status: "not_issued";
+  createdBy: string;
 }
 
 export type FiscalizationResult =
@@ -78,11 +129,17 @@ export interface FiscalizationOrder {
 export interface FiscalizationEligibilityContext {
   source: OnlineOrderSource;
   fopId?: string | null;
+  registerId?: string | null;
+  requireRegister?: boolean;
   // Only set not_issued when a trusted workflow has established that no
   // receipt exists. An empty Order.check alone provides no such evidence.
   fiscalizationStatus?: FiscalizationStatus | null;
   registeredFiscalNumber?: string | null;
+  registeredPaymentEvent?: boolean;
+  registeredPrepaymentReceipt?: boolean;
+  reservedOperation?: boolean;
   managerPayment?: PaymentEvent | null;
+  novaPoshtaPaymentControl?: NovaPoshtaPaymentControl | null;
   paymentRules?: Partial<Record<SettlementMethod, "required" | "not_required">>;
 }
 
@@ -101,10 +158,13 @@ export type FiscalizationBlocker =
   | "order_total_invalid"
   | "order_total_mismatch"
   | "receipt_already_registered"
+  | "prepayment_receipt_registered"
+  | "operation_already_reserved"
   | "receipt_history_unknown"
   | "fiscalization_in_progress"
   | "fiscalization_reconciliation_required"
-  | "seller_missing";
+  | "seller_missing"
+  | "register_missing";
 
 export type FiscalizationEligibilityResult =
   | { eligible: true; reasons: []; payment: PaymentEvent; totalInKopiykas: number }

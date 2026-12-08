@@ -1,0 +1,32 @@
+.shopBadge {
+  position: fixed;
+  top: 112px;
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 1100;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #222;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+@media screen and (max-width: 1280px) {
+  .shopBadge {
+    top: 95px;
+  }
+}
+
+@media screen and (max-width: 950px) {
+  .shopBadge {
+    top: 70px;
+  }
+}
+
+@media print {
+  .shopBadge {
+    display: none;
+  }
+}

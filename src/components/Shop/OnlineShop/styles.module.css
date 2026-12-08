@@ -2,6 +2,75 @@
   max-width: 900px;
 }
 
+.orderTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block: 12px;
+}
+
+.orderTabs [aria-current="page"] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.receiptPreview {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+
+.fiscalBlockers {
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+
+.reviewAmounts,
+.reviewForms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin-block: 12px;
+}
+
+.reviewAmounts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.reviewForm fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+}
+
+.reviewForm h3 {
+  font-weight: 700;
+}
+
+.reviewForm label:not(.reviewConfirmation) {
+  display: grid;
+  gap: 4px;
+}
+
+.reviewForm input:not([type="checkbox"]),
+.reviewForm select {
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+}
+
+@media (max-width: 640px) {
+  .reviewForms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .shop h1 {
   margin: 18px 0;
   font-size: 24px;
