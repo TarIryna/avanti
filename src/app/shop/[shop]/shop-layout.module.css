@@ -2,7 +2,7 @@
   position: fixed;
   top: 112px;
   right: max(12px, env(safe-area-inset-right));
-  z-index: 1100;
+  z-index: 199;
   padding: 6px 12px;
   border-radius: 6px;
   background: #222;
@@ -19,7 +19,7 @@
   }
 }
 
-@media screen and (max-width: 950px) {
+@media screen and (max-width: 900px) {
   .shopBadge {
     top: 70px;
   }
