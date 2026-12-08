@@ -67,20 +67,23 @@ export const ProductSizes = styled.p`
 `;
 
 export const SizesForm = styled.form`
-  margin-top: 10px;
+  margin-top: var(--shop-operation-gap, 10px);
 
   button {
     width: 100%;
-    margin-top: 10px;
+    margin-top: var(--shop-operation-gap, 10px);
   }
 `;
 
 export const List = styled.div`
   display: flex;
+  flex-wrap: var(--shop-size-grid-wrap, nowrap);
   justify-content: center;
 
   @media screen and (max-width: 767px) {
-    justify-content: flex-start; width: max-content; min-width: 100%;
+    justify-content: flex-start;
+    width: var(--shop-size-grid-mobile-width, max-content);
+    min-width: 100%;
   }
 `
 

@@ -68,7 +68,7 @@ const onSetProductFromList = (product) => {
 }
 
     return (
-      <section className="container page">
+      <S.OperationPage className="container page">
         <S.Title>ВНУТРІШНІЙ ПРОДАЖ</S.Title>
         <HeadButtons/>
           <FormProvider {...methods}>
@@ -99,7 +99,6 @@ const onSetProductFromList = (product) => {
                           isBorder
                         {...register("model")}
                         />
-                          {!!product && <ShopCard item={product} onSuccess={onOperationSuccess} setProduct={onSetProductFromList} isSelected type={OPERATION_TYPE.INSIDE} shop={shop} staff={staff}/>}
                           {!!list?.length && 
                           <S.List>
                             {list.map(item => <ShopCard item={item} id={item.code} setProduct={onSetProductFromList} isList/>)}
@@ -108,7 +107,8 @@ const onSetProductFromList = (product) => {
                 </S.ProductConatiner>
              </S.Form>
           </FormProvider>
-      </section>
+          {!!product && <ShopCard item={product} onSuccess={onOperationSuccess} setProduct={onSetProductFromList} wide type={OPERATION_TYPE.INSIDE} shop={shop} staff={staff}/>}
+      </S.OperationPage>
     )
 }
 

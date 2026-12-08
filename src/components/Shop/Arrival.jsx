@@ -74,10 +74,10 @@ const onArrivalSuccess = () => {
 }
 
     return (
-      <section className="container page">
+      <S.OperationPage className="container page">
         <S.Title>ПРИХІД</S.Title>
         <HeadButtons isArrival shop={shop}/>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 'var(--shop-operation-gap) 0', cursor: 'pointer' }}>
           <InputControl
             type="checkbox"
             checked={addBarcodes}
@@ -121,15 +121,15 @@ const onArrivalSuccess = () => {
                             if (event.key === "Enter") event.preventDefault();
                           }}
                         />
-                          {!!product && <ShopCard item={product} setProduct={onSetProductFromList} onSuccess={onArrivalSuccess} isSelected shop={shop} type={OPERATION_TYPE.ARRIVAL} addBarcodes={addBarcodes} comment={watch("comment")}/>}
                           {!!list?.length &&
                           <S.List>
-                            {list.map(item => <ShopCard item={item} id={item.code} setProduct={onSetProductFromList} isList shop={shop} type={OPERATION_TYPE.ARRIVAL} addBarcodes={addBarcodes}/>)}
+                            {list.map(item => <ShopCard key={item._id ?? item.code} item={item} setProduct={onSetProductFromList} isList shop={shop} type={OPERATION_TYPE.ARRIVAL} addBarcodes={addBarcodes}/>)}
                             </S.List>}
                    </S.InfoContainer>
                 </S.ProductConatiner>
              </S.Form>
           </FormProvider>
+          {!!product && <ShopCard item={product} setProduct={onSetProductFromList} onSuccess={onArrivalSuccess} wide shop={shop} type={OPERATION_TYPE.ARRIVAL} addBarcodes={addBarcodes} comment={watch("comment")}/>}
           <S.ButtonsConatainer>
             <S.CheckButton type="button" onClick={() => showBarcodes({ shop })}>
               Друк штрихкодів
@@ -138,7 +138,7 @@ const onArrivalSuccess = () => {
               Друк цінників
             </S.CheckButton>
           </S.ButtonsConatainer>
-      </section>
+      </S.OperationPage>
     )
 }
 

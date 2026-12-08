@@ -7,7 +7,7 @@ export const Wrapper = styled.div`
   width: 100%;
   display: flex;
   flex-direction: column;
-  height: ${({ hasError }) => (hasError ? 56 : 40)}px;
+  height: calc(var(--shop-operation-field-height, 40px) + ${({ hasError }) => (hasError ? 16 : 0)}px);
   position: relative;
 
   @media screen and (max-width: 767px) {

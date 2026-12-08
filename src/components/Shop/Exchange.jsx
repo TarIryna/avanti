@@ -213,7 +213,7 @@ export default function Exchange() {
   };
 
   return (
-    <section className="container page">
+    <S.OperationPage className="container page">
       <S.Title>Обмін</S.Title>
       <HeadButtons shop={shop} />
       <fieldset disabled={saving} style={{ border: 0, padding: 0, minWidth: 0 }}>
@@ -276,6 +276,6 @@ export default function Exchange() {
           </S.CheckButton>
         </S.InfoContainer>
       </fieldset>
-    </section>
+    </S.OperationPage>
   );
 }

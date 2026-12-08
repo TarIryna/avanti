@@ -67,7 +67,7 @@ const onSetProductFromList = (product) => {
 const destination = watch('destination')
 
     return (
-      <section className="container page">
+      <S.OperationPage className="container page">
         <S.Title>СПИСАННЯ</S.Title>
         <HeadButtons shop={shop} />
           <FormProvider {...methods}>
@@ -112,7 +112,6 @@ const destination = watch('destination')
                           isBorder
                         {...register("model")}
                         />
-                          {!!product && <ShopCard item={product} onSuccess={onOperationSuccess} setProduct={onSetProductFromList} isSelected type={OPERATION_TYPE.DECREASE} shop={shop} destination={Number(destination) || null} comment={getDestinationName(destination)}/>}
                           {!!list?.length && 
                           <S.List>
                             {list.map(item => <ShopCard item={item} id={item.code} setProduct={onSetProductFromList} isList/>)}
@@ -121,7 +120,8 @@ const destination = watch('destination')
                 </S.ProductConatiner>
              </S.Form>
           </FormProvider>
-      </section>
+          {!!product && <ShopCard item={product} onSuccess={onOperationSuccess} setProduct={onSetProductFromList} wide type={OPERATION_TYPE.DECREASE} shop={shop} destination={Number(destination) || null} comment={getDestinationName(destination)}/>}
+      </S.OperationPage>
     )
 }
 

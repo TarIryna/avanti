@@ -144,7 +144,7 @@ const setProductComment = (comment, index) => {
 
 
     return (
-      <section className="container page">
+      <S.OperationPage className="container page">
         <S.Title>ПРОДАЖ</S.Title>
         <HeadButtons shop={shop} isSale/>
         <FormProvider {...methods}>
@@ -184,7 +184,7 @@ const setProductComment = (comment, index) => {
           </S.Form>
         </FormProvider>
     
-      </section>
+      </S.OperationPage>
     )
 }
 

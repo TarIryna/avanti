@@ -8,16 +8,25 @@ cloudinary.config({
   cloudinary_url: process.env.CLOUDINARY_URL,
 });
 
+async function findProductForImage(code) {
+  return await Product.findOne({ code }) ?? await Product.findOne({ barcodes: code });
+}
+
 export async function POST(req) {
   try {
-    await connectToDB(); // Подключаемся к базе данных
-
     const data = await req.formData();
     const file = data.get("file");
-    const code = data.get("code"); 
+    const codeValue = data.get("code");
+    const code = typeof codeValue === "string" ? codeValue.trim() : "";
 
-    if (!file) {
-      return Response.json({ error: "No file" }, { status: 400 });
+    if (!file?.size || typeof file.arrayBuffer !== "function" || !code) {
+      return Response.json({ error: "Вкажіть код товару та виберіть файл фото." }, { status: 400 });
+    }
+
+    await connectToDB();
+    const product = await findProductForImage(code);
+    if (!product) {
+      return Response.json({ error: `Товар із кодом ${code} не знайдено.` }, { status: 404 });
     }
 
     const bytes = await file.arrayBuffer();
@@ -27,7 +36,7 @@ export async function POST(req) {
     const result = await new Promise((resolve, reject) => {
       cloudinary.uploader.upload_stream(
         {
-          folder: `products/${code}` 
+          folder: `products/${product.code || code}`
         },
         (error, result) => {
           if (error) reject(error);
@@ -48,19 +57,24 @@ export async function POST(req) {
       secure: true,        // обязательно https
     });
 
-    await connectToDB();
-    const product = await Product.findOne({
-          barcodes: { $in: [code] }
-        });
-
-    const allImages = Array.from(new Set([...product.images, originalUrl]));
-    product.images = allImages;
-    if (lowQualityUrl && !product.small_image){
-      product.small_image = lowQualityUrl; 
-      product.markModified("small_image");
+    const images = { $ifNull: ["$images", []] };
+    const update = await Product.updateOne({ _id: product._id }, [{
+      $set: {
+        images: {
+          $cond: [
+            { $in: [originalUrl, images] },
+            images,
+            { $concatArrays: [images, [originalUrl]] },
+          ],
+        },
+        small_image: {
+          $cond: [{ $eq: [{ $ifNull: ["$small_image", ""] }, ""] }, lowQualityUrl, "$small_image"],
+        },
+      },
+    }]);
+    if (!update.matchedCount) {
+      return Response.json({ error: "Товар більше не існує." }, { status: 404 });
     }
-    product.markModified("images");
-    await product.save();
 
     return Response.json({ success: true, originalUrl, lowQualityUrl });
 
@@ -201,7 +215,7 @@ export async function DELETE(req) {
     // 2. Если передан code товара, удаляем ссылки на фото из MongoDB
     if (code) {
       deleteStage = "update product images in database";
-      const product = await Product.findOne({ barcodes: { $in: [code] } });
+      const product = await findProductForImage(code);
 
       if (product) {
         // Фильтруем массив картинок, убирая ту, которая содержит удаленный publicId

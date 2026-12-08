@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import HeadButtons from './HeadButtons';
 import { OPERATION_TYPE } from '@/constants/constants';
 
-const InsideRedirectPage = () => {
+const InsideRedirectPage = ({ initialCodeFrom = "" }) => {
     const searchProduct = useShopProductSearch();
     const [productFrom, setProductFrom] = useState(null)
     const [productTo, setProductTo] = useState(null)
@@ -19,7 +19,7 @@ const InsideRedirectPage = () => {
     
         const methods = useForm({
               defaultValues: {
-                codeFrom: "",
+                codeFrom: initialCodeFrom,
                 codeTo: ""
               },
             });
@@ -30,8 +30,16 @@ const InsideRedirectPage = () => {
             watch,
             reset
           } = methods;
-    
-    
+  useEffect(() => {
+    if (!initialCodeFrom) return;
+    searchProduct({
+      value: initialCodeFrom,
+      channel: "codeFrom",
+      onClear: () => setProductFrom(null),
+      onResult: setProductFrom,
+    });
+  }, [initialCodeFrom, searchProduct]);
+
   const onChangeCode = async (name, e) => {
     if (e.key !== "Enter") return;
     e.preventDefault();
@@ -64,7 +72,7 @@ const onSubmit = async() => {
         toast.success("Товар успішно перенесено");
         setProductFrom(null)
         setProductTo(null)
-        reset()
+        reset({ codeFrom: "", codeTo: "" })
       }
     }catch (e) {
       console.error(e)
@@ -73,9 +81,9 @@ const onSubmit = async() => {
 }
 
     return (
-         <section className="container page">
+         <S.OperationPage className="container page">
         <S.Title>ПЕРЕКИДУВАННЯ МІЖ КОДАМИ</S.Title>
-        <HeadButtons/>
+        <HeadButtons shop={shop}/>
           <FormProvider {...methods}>
              <S.Form onSubmit={handleSubmit(onSubmit)} autoComplete="off">
                 <S.ProductConatiner>
@@ -112,7 +120,7 @@ const onSubmit = async() => {
                 </S.ProductConatiner>
              </S.Form>
           </FormProvider>
-      </section>
+      </S.OperationPage>
     )
 }
 

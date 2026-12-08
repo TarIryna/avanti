@@ -8,7 +8,7 @@ export const SelectContainer = styled.div`
   font-weight: 400;
   font-size: 16px;
   padding: 0px 16px;
-  height: 40px;
+  height: var(--shop-operation-field-height, 40px);
   position: relative;
   left: -2px;
   &:focus {

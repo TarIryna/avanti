@@ -1,6 +1,8 @@
 
 import InsideRedirectPage from "@/components/Shop/InsideRedirect";
 
-const Return = () => <InsideRedirectPage  />;
+const Return = ({ searchParams }) => (
+  <InsideRedirectPage initialCodeFrom={typeof searchParams?.from === "string" ? searchParams.from : ""} />
+);
 
 export default Return;

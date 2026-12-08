@@ -3,11 +3,18 @@ import { media } from "@/styles/mediaBrakepoints";
 import styled from "@emotion/styled";
 import Image from "next/image";
 
+export const OperationPage = styled.section`
+    --shop-operation-field-height: 34px;
+    --shop-operation-action-height: 42px;
+    --shop-operation-gap: 5px;
+    --shop-operation-form-padding: 8px;
+`;
+
 export const Title = styled.h4`
     text-align: center;
     font-size: 20px;
     font-weight: 700;
-    margin-bottom: 10px;
+    margin-bottom: var(--shop-operation-gap, 10px);
 `
 
 export const MenuList = styled.div`
@@ -60,20 +67,20 @@ export const Form = styled.form`
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding: 20px 0;
+    gap: var(--shop-operation-gap, 10px);
+    padding: var(--shop-operation-form-padding, 20px) 0;
     // width: 600px;
 `
 
 export const InfoContainer = styled.div`
    display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--shop-operation-gap, 10px);
 `
 
 export const Text = styled.div`
     font-size: 16px;
-    height: 40px;
+    height: var(--shop-operation-field-height, 40px);
     width: 100%;
     border: 1px solid grey;
     border-radius: 16px;
@@ -111,7 +118,7 @@ export const SalePrice = styled.div`
 export const ProductConatiner = styled.div`
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    gap: var(--shop-operation-form-padding, 20px);
 
   @media screen and (max-width: 767px) {
     grid-template-columns: minmax(0, 1fr); > * { min-width: 0; }
@@ -188,7 +195,7 @@ export const CheckList = styled.div`
 `
 
 export const CheckButton = styled.button`
-    min-height: 50px;
+    min-height: var(--shop-operation-action-height, 50px);
     min-width: 200px;
     padding: 5px 40px;
     font-size: 24px;
@@ -210,8 +217,8 @@ export const CheckContainer = styled.div`
 
 export const ButtonsConatainer = styled.div`
         display: flex;
-        gap: 10px;
-        margin-top: 10px;
+        gap: var(--shop-operation-gap, 10px);
+        margin-top: var(--shop-operation-gap, 10px);
 
   @media screen and (max-width: 767px) {
     flex-wrap: wrap; > button { max-width: 100%; white-space: normal; }
@@ -230,7 +237,7 @@ export const CheckTotal = styled(CheckTitle)`
 export const List = styled.div`
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 10px;
+    gap: var(--shop-operation-gap, 10px);
 
     ${media.tablet}{
      grid-template-columns: repeat(3, 1fr);
@@ -246,7 +253,7 @@ export const List = styled.div`
 
 export const Flex = styled.div`
     display: flex;
-    gap: 16px;
+    gap: var(--shop-operation-form-padding, 16px);
     align-items: center;
     justify-content: center;
 
@@ -255,7 +262,7 @@ export const Flex = styled.div`
     }
 
   @media screen and (max-width: 767px) {
-    flex-wrap: wrap; gap: 8px; > * { min-width: 0; max-width: 100%; }
+    flex-wrap: wrap; gap: var(--shop-operation-gap, 8px); > * { min-width: 0; max-width: 100%; }
   }
 `
 
@@ -305,7 +312,7 @@ export const Input = styled(InputControl)`
     border-radius: 16px;
     border: 1px solid grey;
     padding: 0 10px;
-    height: 40px;
+    height: var(--shop-operation-field-height, 40px);
 `
 
 export const Placeholder = styled.div`

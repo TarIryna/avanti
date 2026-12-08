@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 
 export default function useShopProductSearch() {
@@ -7,7 +7,7 @@ export default function useShopProductSearch() {
   useEffect(() => () => {
     Object.values(requests.current).forEach(controller => controller.abort());
   }, []);
-  return async ({ value, onClear, onResult, model = false, channel = "product" }) => {
+  return useCallback(async ({ value, onClear, onResult, model = false, channel = "product" }) => {
     requests.current[channel]?.abort();
     const controller = new AbortController();
     requests.current[channel] = controller;
@@ -16,7 +16,7 @@ export default function useShopProductSearch() {
     if (!query) return;
     try {
       const url = model
-        ? "/api/products/filter?" + new URLSearchParams({ gender: "all", limit: 50, page: 1, query })
+        ? "/api/shop/products/search?" + new URLSearchParams({ field: "model", query })
         : "/api/product/" + encodeURIComponent(query);
       const response = await fetch(url, { cache: "no-store", signal: controller.signal });
       if (!response.ok) throw new Error("Не вдалося знайти товар");
@@ -30,5 +30,5 @@ export default function useShopProductSearch() {
     } catch (error) {
       if (!controller.signal.aborted) toast.error(error.message);
     }
-  };
+  }, []);
 }

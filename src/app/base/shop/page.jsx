@@ -32,6 +32,8 @@ const ShopReportPage = () => {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const reportRef = useRef(null);
 
   const loadReport = async (event) => {
@@ -56,6 +58,40 @@ const ShopReportPage = () => {
     }
   };
 
+  const exportOperations = async (event) => {
+    setExportError("");
+    if (!event.currentTarget.form.reportValidity()) return;
+    if (!date || (shop && (!Number.isSafeInteger(Number(shop)) || Number(shop) < 1))) {
+      setExportError("Вкажіть дату початку та коректний номер магазину або залиште його порожнім.");
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const params = new URLSearchParams({ from: date });
+      if (shop) params.set("shop", String(Number(shop)));
+      const response = await fetch(`/api/base/export/operations?${params}`);
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        setExportError(result?.error || "Не вдалося експортувати операції.");
+        return;
+      }
+
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `operations-${params.get("shop") || "all"}-from-${date}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setExportError("Не вдалося завантажити файл операцій.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const operations = report?.operations || [];
   const netQuantity = operations.reduce((total, operation) => total + Number(operation.quantity || 0), 0);
   const salesTotal = operations.reduce((total, operation) => total - Number(operation.quantity || 0) * Number(operation.salePrice || 0), 0);
@@ -73,10 +109,17 @@ const ShopReportPage = () => {
         </S.Field>
         <S.Field>
           <span>Номер магазину</span>
-          <InputControl type="number" min="1" step="1" value={shop} onChange={(event) => setShop(event.target.value)} placeholder="Наприклад, 1" required />
+          <InputControl type="number" min="1" step="1" value={shop} onChange={(event) => setShop(event.target.value)} placeholder="Наприклад, 1" />
         </S.Field>
         <Button type="submit" disabled={loading}>{loading ? "Завантаження…" : "Показати звіт"}</Button>
+        <Button type="button" onClick={exportOperations} disabled={exporting}>
+          {exporting ? "Експорт…" : "Експорт операцій CSV"}
+        </Button>
       </S.Form>
+      <S.ArrivalAction>
+        <span>Експорт від вибраної дати включно. Порожній номер магазину — усі магазини.</span>
+      </S.ArrivalAction>
+      {exportError && <S.Error role="alert">{exportError}</S.Error>}
       {[1, 2].includes(Number(shop)) && (
         <S.ArrivalAction>
           <ButtonArrival shop={shop} label="Прихід зі списань за вчора" />

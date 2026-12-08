@@ -88,7 +88,7 @@ const RevaluationPage = () => {
     
 
     return (
-      <section className="container page">
+      <S.OperationPage className="container page">
         <S.Title>ПЕРЕОЦІНКА</S.Title>
         <HeadButtons/>
         <S.ButtonsConatainer>
@@ -138,7 +138,7 @@ const RevaluationPage = () => {
                 </S.ProductConatiner>
              </S.Form>
           </FormProvider>
-      </section>
+      </S.OperationPage>
     )
 }
 

@@ -197,7 +197,7 @@ if (!number) {
 
 
     return (
-      <section className="container page">
+      <S.OperationPage className="container page">
         <S.Title>ПОВЕРНЕННЯ</S.Title>
         <HeadButtons/>
         <FormProvider {...methods}>
@@ -236,7 +236,7 @@ if (!number) {
           </S.Form>
         </FormProvider>
     
-      </section>
+      </S.OperationPage>
     )
 }
 

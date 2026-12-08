@@ -128,10 +128,10 @@ const AuditPage = () => {
   if (isLoading) return <div>Завантаження бази штрихкодів для верифікації...</div>;
 
   return (
-    <section className="container page">
+    <S.OperationPage className="container page">
       <S.Title>РЕВІЗІЯ — АВАНТІ {shopId}</S.Title>
       <HeadButtons/>
-      <div style={{ padding: '20px', display: 'flex', gap: '20px' }}>
+      <div style={{ padding: '12px', display: 'flex', gap: '12px' }}>
         
         {/* Левая колонка — сканирование */}
         <div style={{ flex: 1 }}>
@@ -196,7 +196,7 @@ const AuditPage = () => {
         </div>
 
       </div>
-    </section>
+    </S.OperationPage>
   );
 };
 
