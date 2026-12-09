@@ -20,12 +20,13 @@ const CatalogItem = ({ item }) => {
     <>
       {image && (
           <S.CardWrapper>
-            <Image src="/avanti2.png" width="200" height="200" alt="avanti"/>
+            <Image src="/avanti2.png" width={200} height={200} alt="avanti" loading="eager" unoptimized />
           <S.ImageWrapper>
           <ImageWrapper
               src={image}
               alt={item.code}
               fill
+              priority
             />
             </S.ImageWrapper>
             <S.Code>{`код: ${item.code}`}</S.Code>
@@ -47,7 +48,7 @@ const CatalogItem = ({ item }) => {
                   <S.LabelWrapper>
                     <p>Матеріал верху - натуральна шкіра</p>
                     <div>
-                      <Image src="/leather2.png" width={isSale ? 80 : 50} height={isSale ? 100 : 50} alt="leather" />
+                      <Image src="/leather2.png" width={isSale ? 80 : 50} height={isSale ? 100 : 50} alt="leather" loading="eager" unoptimized />
                     </div>
                   </S.LabelWrapper>
                 )}

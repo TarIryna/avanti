@@ -1,17 +1,11 @@
+import { csvRow } from "@/lib/csv";
+
 const columns = [
   "Штрихкод", "КодТовара", "Код магазина", "Дата операции",
   "Название операции", "Комментарий", "КодКлиента", "КодПродавца",
   "Цена факт продажи", "Курс доллара", "Терминал", "Размер", "+", "-",
   "сертификат", "фіскальний",
 ];
-
-const csvRow = (values) => values.map((value) => {
-  if (value == null) return "";
-  if (typeof value === "number") return String(value);
-  const text = String(value);
-  const safeText = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
-  return '"' + safeText.replaceAll('"', '""') + '"';
-}).join(",") + "\r\n";
 
 const kyivDateTime = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Kyiv",

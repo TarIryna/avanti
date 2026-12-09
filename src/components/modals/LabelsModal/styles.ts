@@ -255,12 +255,12 @@ export const PriceBlock = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3mm;
+  gap: 2mm;
   overflow: hidden;
 `;
 
 export const LabelPrice = styled.div`
-  font-size: ${({ isDiscounted }) => (isDiscounted ? "15pt" : "27pt")};
+  font-size: ${({ isDiscounted }) => (isDiscounted ? "16pt" : "27pt")};
   line-height: 1;
   font-weight: 700;
   color: ${({ isDiscounted }) => (isDiscounted ? "#d00000" : "#111")};
@@ -268,7 +268,7 @@ export const LabelPrice = styled.div`
 `;
 
 export const OriginalPrice = styled.div`
-  font-size: 16pt;
+  font-size: 14pt;
   line-height: 1;
   font-weight: 400;
   text-decoration: line-through;

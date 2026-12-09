@@ -1,4 +1,5 @@
 "use client";
+import Link from 'next/link';
 import { useMemo } from 'react';
 import * as S from './styles';
 import { companies } from '@/data/companies';
@@ -120,6 +121,13 @@ const CompaniesPage = () => {
                       )}
                     />
                 <S.CompanyActions>
+                  <Button
+                    as={Link}
+                    href={currentCompany ? { pathname: "/shop/new", query: { company: currentCompany } } : "/shop/new"}
+                    fullWidth
+                  >
+                    Новый товар
+                  </Button>
                   <Button type="button" fullWidth onClick={() => showPaymentModal({company: currentCompany})}>Новый платеж</Button>
                   <Button type="button" fullWidth onClick={() => showInvoiceModal({company: currentCompany})}>Новая накладная</Button>
                   <Button type="button" fullWidth onClick={() => showPreorder({company: currentCompany})}>Новый заказ</Button>

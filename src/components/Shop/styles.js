@@ -10,6 +10,24 @@ export const OperationPage = styled.section`
     --shop-operation-form-padding: 8px;
 `;
 
+export const NewProductPhotos = styled.ul`
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    li {
+        display: grid;
+        gap: 4px;
+        justify-items: center;
+    }
+
+    img {
+        width: 84px;
+        height: 84px;
+        object-fit: contain;
+    }
+`;
+
 export const Title = styled.h4`
     text-align: center;
     font-size: 20px;

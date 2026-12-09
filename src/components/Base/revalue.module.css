@@ -1,0 +1,19 @@
+.selectGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.selectGrid > :last-child {
+  height: auto;
+}
+
+.selectGrid > :last-child > :first-child {
+  height: 40px;
+}
+
+@media screen and (max-width: 600px) {
+  .selectGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

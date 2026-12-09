@@ -17,7 +17,8 @@ export const companies = [
    "manager": "Онышко Сергей Анатольевич\nИльинский (карта)",
    "country_id": "",
    "site": "",
-   "e-mail": ""
+   "e-mail": "",
+   "defaultVendor": 1032
  },
  {
    "id": 5,

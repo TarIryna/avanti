@@ -1,29 +1,35 @@
 "use client";
 import { Input, Select } from '../ui';
+import { InputControl } from "@/components/ui/Input/Input";
 import * as S from './styles';
 import { useForm, FormProvider, Controller } from 'react-hook-form';
-import { colors, years, seasonData, getDefaultYear, getCodePart, getYearById, types, genders, vendors, views, sizesLengths, getVendorCountry, countries, materialInside, materialsTop, getMaterialId, materialData, styles, heels, sizesGroup, facebookCategories, getNameTotal, categories, getVendorCompany, getCategoryFacebookId } from '@/data';
-import { useEffect, useMemo } from 'react';
+import { colors, years, seasonData, getCodePart, getYearById, types, genders, vendors, views, sizesLengths, getVendorCountry, countries, materialInside, materialsTop, getMaterialId, materialData, styles, heels, sizesGroup, facebookCategories, getNameTotal, categories, getVendorCompany, getCategoryFacebookId } from '@/data';
+import { useEffect, useMemo, useState } from 'react';
 import { accessoires } from '@/data/accesoires';
 import toast from 'react-hot-toast';
 import { companies } from '@/data/companies';
 
-const NewProductPage = () => {
-  const defaultYear = getDefaultYear();
+const yearOptions = [...years].sort((a, b) => b.name.localeCompare(a.name, "uk", { numeric: true }));
+
+const NewProductPage = ({ initialCompanyId } = {}) => {
+  const initialCompany = companies.find(({ id }) => id === Number(initialCompanyId));
+  const [photos, setPhotos] = useState([]);
+  const [previews, setPreviews] = useState([]);
   const methods = useForm({
     defaultValues: {
       code: "",
-      year: defaultYear?.value || "",
+      year: yearOptions[0]?.value ?? "",
       season: "", // Добавили дефолтное значение для контролируемого инпута
       type: 1,
       gender: 1,
-      vendor: null,
+      vendor: initialCompany?.defaultVendor ?? null,
+      company: initialCompany?.id ?? null,
       color: null,
       material_top: null,
       material_inside: null,
       rozetka_id: null,
       style: null,
-      sizesGroup: null,
+      sizesGroup: 1,
       size_type: null,
       heel: null,
       view: null
@@ -36,6 +42,7 @@ const NewProductPage = () => {
     control,
     watch,
     reset,
+    formState: { isSubmitting },
     setValue // Нужен для динамической записи кода в инпут
   } = methods;
 
@@ -48,49 +55,44 @@ const NewProductPage = () => {
 
   const isVisibleAccessoires = useMemo(() => type === 9, [type])
 
-  // Перенесли функцию внутрь или обернули бы в useCallback, но для useEffect можно оставить так
-  const generateAndCheckCode = async () => {
-    if (!year) return
-    if (type === 1 && !season) return;
-    
-    const yearLabel = getYearById(year); // Получаем строку (например, "2026")
-    if (!yearLabel) return;
-
-    const yearPart = yearLabel.slice(2, 4); // Вырезаем последние 2 цифры
-    const seasonPart = type === 3 ? "9" : getCodePart(season);
-    const firstPart = `${yearPart}${seasonPart}`; 
-
-    if (firstPart?.length === 3) {
-      try {
-        const response = await fetch(`/api/products/code?query=${firstPart}`);
-        if (!response.ok) throw new Error("Ошибка при запросе к API");
-        
-        const existingProducts = await response.json();
-        if (existingProducts?.maxCode){
-          setValue('code', Number(existingProducts?.maxCode) + 1, { shouldValidate: true })
-        }
-
-      } catch (e) {
-        console.error("Ошибка при генерации кода:", e);
-      }
-    }
-  };
+  useEffect(() => {
+    const urls = photos.map((photo) => URL.createObjectURL(photo));
+    setPreviews(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [photos]);
 
   useEffect(() => {
-    if (season && year) {
-      generateAndCheckCode();
+    const yearLabel = year && getYearById(year);
+    const seasonPart = Number(type) === 3 ? "9" : getCodePart(Number(season));
+    if (!yearLabel || !seasonPart) return;
+
+    const prefix = `${yearLabel.slice(2, 4)}${seasonPart}`;
+    const controller = new AbortController();
+
+    async function generateCode() {
+      try {
+        const response = await fetch(`/api/products/code?query=${prefix}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Product code lookup failed");
+
+        const { maxCode } = await response.json();
+        const code = maxCode == null ? Number(`${prefix}001`) : Number(maxCode) + 1;
+        if (!controller.signal.aborted) {
+          setValue("code", code, { shouldValidate: true });
+        }
+      } catch {
+        if (!controller.signal.aborted) toast.error("Не вдалося згенерувати код товару.");
+      }
     }
-  }, [season, year, type]); // Срабатывает каждый раз при изменении сезона или года
+
+    generateCode();
+    return () => controller.abort();
+  }, [season, year, type, setValue]);
 
    useEffect(() => {
     if (vendor) {
       const conuntryId = getVendorCountry(vendor);
-      const companyId = getVendorCompany(vendor);
       if (conuntryId){
         setValue('country', conuntryId, { shouldValidate: true })
-      }
-      if (companyId){
-        setValue('company', companyId, { shouldValidate: true })
       }
     }
   }, [vendor]); 
@@ -150,22 +152,26 @@ const NewProductPage = () => {
     });
 
     try{
+      let body = JSON.stringify({ product });
+      if (photos.length) {
+        body = new FormData();
+        body.append("product", JSON.stringify(product));
+        photos.forEach((photo) => body.append("photos", photo));
+      }
       const response = await fetch("/api/product/new", {
-          method: "POST",
-          headers: {
-                      "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                      product,
-                }),
-                  });
-        const result = await response.json();
-        if (result === 'success'){
-          toast.success("Успішно додано товар")
-          reset()
+        method: "POST",
+        headers: photos.length ? undefined : { "Content-Type": "application/json" },
+        body,
+      });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || result !== "success") {
+          throw new Error(result?.error || "Не вдалося зберегти новий товар.");
         }
+        toast.success("Успішно додано товар");
+        reset();
+        setPhotos([]);
     }catch(e){
-         console.error(e)
+         toast.error(e.message || "Не вдалося зберегти новий товар.");
       }
   }
 
@@ -217,7 +223,7 @@ const NewProductPage = () => {
             name="year"
             render={({ field }) => (
               <Select 
-                options={years} 
+                options={yearOptions}
                 label="Рік-сезон"
                 placeholder="Пошук періоду..."
                 isInput={true}
@@ -269,7 +275,11 @@ const NewProductPage = () => {
                 placeholder="Пошук із списку марок..."
                 isInput={true}
                 value={field.value} 
-                onChange={field.onChange}
+                onChange={(value) => {
+                  field.onChange(value);
+                  const companyId = getVendorCompany(value);
+                  if (companyId) setValue("company", companyId, { shouldValidate: true });
+                }}
                 tabIndex={6}
                 onKeyDown={handleKeyDown}
                 lang="ru"
@@ -542,7 +552,40 @@ const NewProductPage = () => {
     
 </S.Row>
 </S.Flex>
-          <button type="submit" tabIndex={22}>Создать товар</button>
+          <label>
+            Фото товару
+            <InputControl
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={isSubmitting}
+              onChange={(event) => {
+                const files = Array.from(event.currentTarget.files);
+                event.currentTarget.value = "";
+                setPhotos((previous) => [...previous, ...files]);
+              }}
+            />
+          </label>
+          {photos.length > 0 && (
+            <S.NewProductPhotos>
+              {photos.map((photo, index) => (
+                <li key={`${photo.name}-${photo.lastModified}-${index}`}>
+                  {previews[index] && <img src={previews[index]} alt={photo.name} />}
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    aria-label={`Прибрати фото ${photo.name}`}
+                    onClick={() => setPhotos((previous) => previous.filter((_, position) => position !== index))}
+                  >
+                    Прибрати
+                  </button>
+                </li>
+              ))}
+            </S.NewProductPhotos>
+          )}
+          <button type="submit" tabIndex={22} disabled={isSubmitting}>
+            {isSubmitting ? "Збереження…" : "Создать товар"}
+          </button>
 
         </S.Form>
       </FormProvider>

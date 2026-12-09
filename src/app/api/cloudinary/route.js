@@ -1,3 +1,4 @@
+import { uploadProductImage } from "@/lib/productImageUpload";
 import { v2 as cloudinary } from "cloudinary";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
@@ -29,33 +30,7 @@ export async function POST(req) {
       return Response.json({ error: `Товар із кодом ${code} не знайдено.` }, { status: 404 });
     }
 
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-
-    // 1. Загружаем оригинальный файл в Cloudinary
-    const result = await new Promise((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          folder: `products/${product.code || code}`
-        },
-        (error, result) => {
-          if (error) reject(error);
-          else resolve(result);
-        }
-      ).end(buffer);
-    });
-
-    // Ссылка на оригинальное изображение (высокое качество)
-    const originalUrl = result.secure_url;
-
-    // 2. Генерируем ссылку для уменьшенной копии (низкое качество)
-    // Метод не делает повторных запросов, он просто создает правильный URL на основе public_id
-    const lowQualityUrl = cloudinary.url(result.public_id, {
-      width: 400,          // сжимаем ширину до 400px
-      quality: 30,         // снижаем качество до 30%
-      crop: "scale",       // пропорциональное масштабирование
-      secure: true,        // обязательно https
-    });
+    const { originalUrl, lowQualityUrl } = await uploadProductImage(file, product.code || code);
 
     const images = { $ifNull: ["$images", []] };
     const update = await Product.updateOne({ _id: product._id }, [{

@@ -10,7 +10,7 @@ export const Title = styled.div`
 
 export const Form = styled.form`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: 8px;
 
@@ -21,18 +21,25 @@ export const Form = styled.form`
 
 export const CompanyActions = styled.div`
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
 
-  > button {
+  > button, > a {
     min-width: 0;
     min-height: 44px;
   }
 
+  > a {
+    display: grid;
+    place-items: center;
+    text-align: center;
+  }
+
   @media screen and (max-width: 767px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
 
-    > button {
+    > button, > a {
       padding-inline: 4px;
       font-size: 12px;
     }

@@ -11,6 +11,7 @@ import { MODALS } from '@/constants/constants';
 import { useModal } from '@ebay/nice-modal-react';
 import IconDelete from "@/assets/icons/delete.svg";
 import Image from 'next/image';
+import styles from "./revalue.module.css";
 
 registerDynamicModal(
   MODALS.LABELS_MODAL,
@@ -134,7 +135,7 @@ const RevaluePage = () => {
                   e.preventDefault(); // Блокируем стандартную отправку браузера при Enter
                   handleSubmit(onSubmit)(e);
                 }}>
-              <S.Row>
+              <div className={styles.selectGrid}>
             <Controller
                       control={control}
                       name="type"
@@ -150,7 +151,7 @@ const RevaluePage = () => {
                         />
                       )}
                     />
-                    
+
                     <Controller
                       control={control}
                       name="season"
@@ -167,7 +168,7 @@ const RevaluePage = () => {
                         />
                       )}
                     />
-          
+
                     <Controller
                       control={control}
                       name="year"
@@ -184,8 +185,8 @@ const RevaluePage = () => {
                       )}
                     />
 
-                    </S.Row>
-                    <S.Row>
+
+
                         <Controller
                       control={control}
                       name="gender"
@@ -219,7 +220,7 @@ const RevaluePage = () => {
                           />
                         )}
                       />
-                    
+
                   <Controller
                       control={control}
                       name="color"
@@ -236,9 +237,9 @@ const RevaluePage = () => {
                         />
                       )}
                     />
-                      
-          </S.Row>
-          <S.Row>
+
+
+
                        <Controller
                       control={control}
                       name="country"
@@ -255,8 +256,8 @@ const RevaluePage = () => {
                         />
                       )}
                     />
-          
-          
+
+
                   <Controller
                       control={control}
                       name="material"
@@ -287,10 +288,7 @@ const RevaluePage = () => {
                           tabIndex={15}
                         />
                       )}
-                    />        
-          
-                </S.Row>
-                <S.Row>
+                    />
                 <Input
                   type="number"
                   label="Усього пар у залишку"
@@ -323,7 +321,7 @@ const RevaluePage = () => {
                   tabIndex={18}
                   {...register("productCode")}
                 />
-                </S.Row>
+              </div>
                  <S.CheckButton type="submit">
                   Подивитись результат
                 </S.CheckButton>

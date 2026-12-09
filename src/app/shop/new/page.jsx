@@ -1,7 +1,7 @@
-"use client";
-
 import NewProductPage from "@/components/Shop/NewProduct";
 
-const NewProduct = () => <NewProductPage />;
+const NewProduct = ({ searchParams }) => (
+  <NewProductPage initialCompanyId={typeof searchParams?.company === "string" ? searchParams.company : ""} />
+);
 
 export default NewProduct;

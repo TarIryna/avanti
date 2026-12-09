@@ -19,12 +19,6 @@ const LabelsModal = create(({ id, items }) => {
     // Слушаем нажатия на уровне всего документа, пока модалка открыта
     if (modal.visible) {
       document.addEventListener("keydown", handleKeyDown);
-      // Небольшая задержка, чтобы браузер успел отрендерить контент модалки перед печатью
-      const timer = setTimeout(() => {
-        window.print();
-      }, 100);
-
-      return () => clearTimeout(timer);
     }
 
     // Чистим за собой событие, когда модалка закрывается
@@ -32,6 +26,26 @@ const LabelsModal = create(({ id, items }) => {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [modal.visible]);
+
+  const printCatalog = async ({ contentEl }) => {
+    let images = Array.from(contentEl.querySelectorAll("img"));
+
+    while (contentEl.isConnected) {
+      await Promise.allSettled(images.map((image) => image.decode()));
+      // Let ImageWrapper render its fallback if an optimized photo failed.
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      if (!contentEl.isConnected) return;
+
+      const currentImages = Array.from(contentEl.querySelectorAll("img"));
+      if (images.length === currentImages.length && images.every((image, index) => image === currentImages[index])) {
+        window.print();
+        return;
+      }
+
+      images = currentImages;
+    }
+  };
 
   const customModalStyles = {
   overlay: {
@@ -57,6 +71,7 @@ const LabelsModal = create(({ id, items }) => {
   return (
     <ReactModal
       isOpen={modal.visible}
+      onAfterOpen={printCatalog}
       // Встроенный метод библиотеки: закрывает по Esc и клику на темный фон
       onRequestClose={() => modal.remove()} 
       style={customModalStyles}
