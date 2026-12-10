@@ -2,14 +2,18 @@
 import { useEffect } from "react";
 import { getSizesList } from "@/data/sizes";
 import * as S from './styles'
-import { Controller, useFormContext, FormProvider, useForm  } from "react-hook-form";
+import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
 import { Button, Input } from "@/components/ui";
 import { toast } from "react-hot-toast";
 import { OPERATION_TYPE } from "@/constants/constants";
 
+const isPairQuantity = (value) => /^\d*$/.test(value) && Number.isSafeInteger(Number(value));
+
 const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comment, destination, staff, isOrder, addBarcodes }) => {
   const methods = useForm({ mode: "onSubmit", shouldUnregister: true });
   const { handleSubmit, control, reset } = methods;
+  const quantities = useWatch({ control });
+  const totalPairs = Object.values(quantities).reduce((total, value) => total + Number(value || 0), 0);
   useEffect(() => { reset(); }, [item, shop, type, reset]);
   const buttonText = type === OPERATION_TYPE.ARRIVAL ? "Оформити прихід" : type === OPERATION_TYPE.RETURN ? "Оформити повернення" : type === OPERATION_TYPE.SALE ? "Оформити продаж" : "Оформити списання"
   const isAddFunction = type === OPERATION_TYPE.RETURN || type === OPERATION_TYPE.ARRIVAL 
@@ -156,10 +160,19 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
                     name={el.size}
                     control={control}
                     defaultValue=""
+                    rules={{ validate: (value) => isPairQuantity(value) || "Введіть цілу кількість пар" }}
                     render={({ field }) => (
                       <Input
                         {...field}
                         type="number"
+                        min={0}
+                        step={1}
+                        inputMode="numeric"
+                        aria-label={`Кількість пар, розмір ${el.size}`}
+                        onChange={(event) => {
+                          const { validity, value } = event.target;
+                          if (!validity.badInput && isPairQuantity(value)) field.onChange(value);
+                        }}
                         isBorder
                       />
                     )}
@@ -168,6 +181,8 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
               );
             })}
           </S.List>
+
+          <S.ProductSizes role="status">Усього пар: {totalPairs}</S.ProductSizes>
 
           <Button fullWidth onClick={handleSubmit(onSubmit)}>
             {buttonText}
