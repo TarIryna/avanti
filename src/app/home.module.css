@@ -13,6 +13,7 @@
 @media (max-width: 900px) {
   .homePage {
     padding: 77px 16px 20px;
+    min-height: calc(100svh - 260px);
   }
 }
 

@@ -9,6 +9,12 @@ export const Footer = styled.footer`
   min-height: 40px;
   display: flex;
   gap: 80px;
+
+  ${media.mobile} {
+    flex-direction: column;
+    gap: 12px;
+    padding-block: 16px;
+  }
 `;
 
 export const ContactsWrapper = styled.div`
@@ -24,17 +30,24 @@ export const ContactsWrapper = styled.div`
     grid-template-columns: repeat(2, 200px);
     grid-template-rows: repeat(3, 24px);
   }
-    ${media.mobile}{
-    padding: 16px 0;
+  ${media.mobile} {
+    padding: 0;
     width: 100%;
-     grid-template-columns: repeat(2, 50%);
-    }
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    gap: 12px;
+  }
 `;
 export const ContactItem = styled(Link)`
   color: white;
   font-weight: 500;
   font-size: 14px;
   height: 20px;
+
+  ${media.mobile} {
+    height: auto;
+    line-height: 1.4;
+  }
 `;
 
 export const InfoText = styled.p`
