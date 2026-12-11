@@ -19,6 +19,11 @@ registerDynamicModal(
   import("@/components/modals/LabelsModal/LabelsModal")
 );
 
+registerDynamicModal(
+  MODALS.CATALOG_MODAL,
+  import("@/components/modals/CatalogModal/CatalogModal")
+);
+
 const yearRangeFields = [
   { name: "yearPlus", label: "Рік-сезон від" },
   { name: "yearMinus", label: "Рік-сезон до" },
@@ -31,7 +36,9 @@ const RevaluePage = () => {
    const [filter, setFilter] = useState(null)
    const [exportDate, setExportDate] = useState(getKyivDateKey)
    const [exporting, setExporting] = useState(false)
+   const [loadingCatalog, setLoadingCatalog] = useState(false)
    const {show} = useModal(MODALS.LABELS_MODAL)
+   const { show: showCatalog } = useModal(MODALS.CATALOG_MODAL)
 
      const methods = useForm({
       defaultValues: {
@@ -153,6 +160,25 @@ const RevaluePage = () => {
       toast.error(error.message || "Не вдалося завантажити CSV.");
     } finally {
       setExporting(false);
+    }
+ }
+
+ const openRevaluationCatalog = async () => {
+    setLoadingCatalog(true);
+    try {
+      const params = new URLSearchParams({ date: exportDate });
+      const response = await fetch(`/api/base/revalue/catalog?${params}`, { cache: "no-store" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Не вдалося відкрити каталог.");
+      if (!result.products.length) {
+        toast.error("За вибрану дату немає переоцінених товарів.");
+        return;
+      }
+      showCatalog({ items: result.products, manualPrint: true });
+    } catch (error) {
+      toast.error(error.message || "Не вдалося відкрити каталог.");
+    } finally {
+      setLoadingCatalog(false);
     }
  }
 
@@ -405,6 +431,9 @@ const RevaluePage = () => {
             />
             <S.CheckButton type="submit" disabled={!exportDate || exporting}>
               {exporting ? "Завантаження…" : "Експорт переоцінки CSV"}
+            </S.CheckButton>
+            <S.CheckButton type="button" disabled={!exportDate || loadingCatalog} onClick={openRevaluationCatalog}>
+              {loadingCatalog ? "Завантаження…" : "Каталог переоцінки"}
             </S.CheckButton>
           </form>
           <S.ListRevalue>

@@ -20,7 +20,7 @@ const CatalogItem = ({ item }) => {
     <>
       {image && (
           <S.CardWrapper>
-            <Image src="/avanti2.png" width={200} height={200} alt="avanti" loading="eager" unoptimized />
+            <Image className="catalog-logo" src="/avanti2.png" width={200} height={200} alt="avanti" loading="eager" unoptimized />
           <S.ImageWrapper>
           <ImageWrapper
               src={image}

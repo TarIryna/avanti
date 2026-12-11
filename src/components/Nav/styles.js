@@ -110,11 +110,21 @@ export const CartImage = styled(Image)`
 export const FavouriteImage = styled(Image)`
 `;
 
-export const Menu = styled.div`
+export const Menu = styled.button`
+  display: grid;
+  place-items: center;
   width: 40px;
   height: 40px;
   cursor: pointer;
   margin-right: 10px;
+  padding: 0;
+  flex-shrink: 0;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
   svg {
     width: 100%;
     height: 100%;

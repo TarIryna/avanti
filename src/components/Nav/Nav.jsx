@@ -19,8 +19,17 @@ const Nav = () => {
 
   return (
     <S.Navigation className="container">
-      <S.Menu ref={anchorRef}>
-        <IconMenu onClick={toggleMenu} />
+      <S.Menu
+        ref={anchorRef}
+        id="composition-button"
+        type="button"
+        aria-label="Меню каталогу"
+        aria-haspopup="menu"
+        aria-expanded={isOpenMenu}
+        aria-controls={isOpenMenu ? "composition-menu" : undefined}
+        onClick={toggleMenu}
+      >
+        <IconMenu />
       </S.Menu>
       <Menu anchorRef={anchorRef} />
       <S.Logo href="/">

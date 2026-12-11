@@ -9,10 +9,48 @@ import Paper from "@mui/material/Paper";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
 import MenuList from "@mui/material/MenuList";
 import MenuItem from "@mui/material/MenuItem";
+import useMediaQuery from "@mui/material/useMediaQuery";
 
 import { menuData } from "@/utils/data";
 import { useMenuStore } from "@/components/GeneralProvider/context/MenuProvider"
 
+const panelStyles = {
+  width: "min(320px, calc(100vw - 32px))",
+  maxHeight: "calc(100dvh - 104px)",
+  overflowY: "auto",
+  overscrollBehavior: "contain",
+  padding: "6px",
+  border: "1px solid #dce0e5",
+  borderRadius: "14px",
+  boxShadow: "0 5px 18px #17233b1a",
+  color: "#252a33",
+  "& .MuiMenu-list": { padding: 0 },
+  "& .MuiMenuItem-root": {
+    minHeight: 40,
+    padding: "7px 10px",
+    borderRadius: "8px",
+    whiteSpace: "normal",
+    lineHeight: 1.35,
+    "&.Mui-focusVisible": { backgroundColor: "#e9eef5" },
+  },
+  "& .MuiList-root .MuiList-root": {
+    margin: "4px 0 2px",
+    paddingLeft: "8px",
+    borderLeft: "1px solid #dce0e5",
+  },
+};
+
+const branchStyles = {
+  display: "block",
+  "&[aria-expanded=true]": { backgroundColor: "#f5f6f8" },
+};
+
+const rowStyles = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "10px",
+};
 
 const Menu = ({ anchorRef }) => {
   const [submenu, setSubmenu] = useState(null);
@@ -22,6 +60,7 @@ const Menu = ({ anchorRef }) => {
   const lastTabRef = useRef(null);
   const menu = Object.keys(menuData);
   const { isOpenMenu, setIsOpenMenu } = useMenuStore();
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const tabMenu = (tab) => {
     const result = Object.keys(menuData[tab]);
@@ -57,6 +96,7 @@ const Menu = ({ anchorRef }) => {
     setIsOpenMenu(false);
   } else if (event.key === "Escape") {
     setIsOpenMenu(false);
+    anchorRef.current?.focus();
   }
 }
 
@@ -64,25 +104,27 @@ const Menu = ({ anchorRef }) => {
     <div className="relative">
       <Popper
         open={isOpenMenu}
-        anchorEl={anchorRef}
+        anchorEl={() => anchorRef.current}
         role={undefined}
-        placement="right-start"
+        placement="bottom-start"
+        modifiers={[{ name: "offset", options: { offset: [0, 10] } }]}
         transition
         disablePortal
-        sx={{ "z-index": "20" }}
+        sx={{ zIndex: 20 }}
       >
         {({ TransitionProps, placement }) => (
           <Grow
             {...TransitionProps}
+            timeout={reduceMotion ? 0 : 160}
             style={{
               transformOrigin:
                 placement === "bottom-start" ? "left top" : "left bottom",
             }}
           >
-            <Paper>
+            <Paper elevation={0} sx={panelStyles}>
               <ClickAwayListener onClickAway={() => onClose()}>
                 <MenuList
-                  autoFocusItem={open}
+                  autoFocusItem={isOpenMenu}
                   id="composition-menu"
                   aria-labelledby="composition-button"
                   onKeyDown={handleListKeyDown}
@@ -93,13 +135,15 @@ const Menu = ({ anchorRef }) => {
                       <MenuItem
                         key={tab}
                         onClick={() => openMenu(tab)}
-                        sx={{ display: "block" }}
+                        aria-expanded={submenu === tab}
+                        sx={branchStyles}
                         ref={submenuRef}
                       >
-                        {tab}
+                        <span style={rowStyles}>
+                          {tab}<span aria-hidden="true">{submenu === tab ? "⌄" : "›"}</span>
+                        </span>
                         {submenu && submenu === tab && (
                           <MenuList
-                            autoFocusItem={open}
                             aria-labelledby="composition-button"
                             onKeyDown={handleListKeyDown}
                           >
@@ -107,27 +151,30 @@ const Menu = ({ anchorRef }) => {
                               <MenuItem
                                 key={item}
                                 onClick={() => openSubMenu(item)}
-                                sx={{ display: "block" }}
+                                aria-expanded={subtab === item}
+                                sx={branchStyles}
                                 ref={subsubRef}
                               >
-                                {item}
+                                <span style={rowStyles}>
+                                  {item}<span aria-hidden="true">{subtab === item ? "⌄" : "›"}</span>
+                                </span>
                                 {subtab && subtab === item && (
                                   <MenuList
-                                    autoFocusItem={open}
+                                    component="div"
                                     aria-labelledby="composition-button"
                                     onKeyDown={handleListKeyDown}
                                   >
-                                    {subMenu(item).map((item, index) => (
-                                      <Link href={getLink(item)}>
+                                    {subMenu(item).map((item) => (
                                         <MenuItem
-                                          key={index}
+                                          key={item}
+                                          component={Link}
+                                          href={getLink(item)}
                                           onClick={() => onClose()}
                                           sx={{ display: "block" }}
                                           ref={lastTabRef}
                                         >
                                           {item}
                                         </MenuItem>
-                                      </Link>
                                     ))}
                                   </MenuList>
                                 )}

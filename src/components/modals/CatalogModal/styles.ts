@@ -1,5 +1,11 @@
 import styled from "@emotion/styled";
 
+export const PrintActions = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+`;
+
 
 export const Container = styled.div``
 
@@ -75,6 +81,10 @@ export const List = styled.div`
   gap: 16px;
 
   @media print {
+    &[data-revaluation-catalog] .catalog-logo {
+      transform: translateY(10mm);
+    }
+
     display: block; /* Отключаем флексы у родителя, чтобы корректно работали разрывы страниц */
     padding: 0;
     margin: 0;

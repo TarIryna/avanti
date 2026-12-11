@@ -2,11 +2,14 @@ import { create, useModal } from "@ebay/nice-modal-react";
 import ReactModal from "react-modal";
 import { Wrapper } from "../styles";
 import * as S from "./styles";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui";
 import LabelItem from "./CatalogItem";
 
-const LabelsModal = create(({ id, items }) => {
+const LabelsModal = create(({ id, items, manualPrint = false }) => {
  const modal = useModal(id);
+ const contentRef = useRef(null);
+ const [printing, setPrinting] = useState(false);
 
    useEffect(() => {
     const handleKeyDown = (e) => {
@@ -47,6 +50,16 @@ const LabelsModal = create(({ id, items }) => {
     }
   };
 
+  const printOnClick = async () => {
+    if (!contentRef.current || printing) return;
+    setPrinting(true);
+    try {
+      await printCatalog({ contentEl: contentRef.current });
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   const customModalStyles = {
   overlay: {
     overflowY: 'auto', // Включаем скролл на самом заднем фоне (overlay)
@@ -71,7 +84,8 @@ const LabelsModal = create(({ id, items }) => {
   return (
     <ReactModal
       isOpen={modal.visible}
-      onAfterOpen={printCatalog}
+      onAfterOpen={manualPrint ? undefined : printCatalog}
+      contentRef={(element) => { contentRef.current = element; }}
       // Встроенный метод библиотеки: закрывает по Esc и клику на темный фон
       onRequestClose={() => modal.remove()} 
       style={customModalStyles}
@@ -79,8 +93,16 @@ const LabelsModal = create(({ id, items }) => {
     >
       <Wrapper>
         <S.ModalContainer>
-          <S.List>
-          {items && items.map(item => <LabelItem item={item} key={item.id}/>)}
+          {manualPrint && (
+            <S.PrintActions className="no-print">
+              <Button type="button" disabled={printing} onClick={printOnClick}>
+                {printing ? "Підготовка…" : "Друк"}
+              </Button>
+              <Button type="button" onClick={() => modal.remove()}>Закрити</Button>
+            </S.PrintActions>
+          )}
+          <S.List data-revaluation-catalog={manualPrint ? "" : undefined}>
+          {items && items.map(item => <LabelItem item={item} key={item._id ?? item.id ?? item.code}/>)}
           </S.List>
         </S.ModalContainer>
       </Wrapper>

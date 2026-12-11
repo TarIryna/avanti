@@ -36,7 +36,7 @@ export const OPERATION_TYPE = {
 export const LOGIN = "login";
 export const REGISTRATION = "registration";
 
-export const ORDER_STATUSES_BEFORE_SHIPPING = ["new", "in_progress"];
+export const ORDER_STATUSES_BEFORE_SHIPPING = ["new", "in_progress", "in process"];
 
 export const statuses = {
   new: 'новий',
