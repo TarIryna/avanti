@@ -2,19 +2,24 @@ import Collection from "@/components/Collection/Collection/Collection";
 import { fetchProductsByParams } from "@/helpers/useFetchProducts";
 import { redirect } from "next/navigation";
 
-// --- SEO для страницы ---
-export async function generateMetadata({ params }) {
-  const genderMap = {
+const genderMap = {
     men: 'Чоловіче взуття',
     women: 'Жіноче взуття',
     girls: 'Взуття для дівчат',
     boys: 'Взуття для хлопців',
+    kids: "Дитяче взуття",
     sale: "Взуття зі знижками",
     all: "Взуття для всієї сім'ї"
-  };
+};
 
-  const title = `${genderMap[params.gender]} — купити с доставкою`;
-  const description = `Великий вибір ${genderMap[params.gender]?.toLowerCase()}. Фото, ціни, доставка.`;
+const getCategoryTitle = (gender, type) => type === "bags"
+  ? "Сумки та аксесуари"
+  : genderMap[gender] ?? "Каталог товарів";
+
+export async function generateMetadata({ params, searchParams }) {
+  const category = getCategoryTitle(params.gender, searchParams?.type);
+  const title = `${category} — купити з доставкою`;
+  const description = `${category} в Avanti. Фото, ціни, доставка.`;
 
   return {
     title,
@@ -67,8 +72,7 @@ export default async function PageGender({ params, searchParams }) {
   return (
     <Collection
       initialData={data}
-      params={params}
-      searchParams={searchParams}
+      title={getCategoryTitle(gender, type)}
     />
   );
 }

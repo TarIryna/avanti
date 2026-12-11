@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import Link from "next/link";
 
 export const SalePrice = styled.span`
   color: red;
@@ -24,17 +25,49 @@ export const LastPrice = styled.span`
 
 export const CardWrapper = styled.div`
   min-height: 450px;
-  border: 1px solid grey;
-  border-radius: 14px;
+  border: 1px solid #dcdfe4;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 2px 8px #17233b08;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   flex-direction: column;
-  padding: 10px 0;
-  cursor: pointer;
+  padding: 12px 8px;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: #b9c2cf;
+      box-shadow: 0 6px 18px #17233b14;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+
+  }
 
   @media screen and (max-width: 767px) {
     min-width: 0; min-height: 0; padding-bottom: 16px;
+  }
+`;
+
+export const ProductLink = styled(Link)`
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  color: inherit;
+  text-align: center;
+  border-radius: 10px;
+
+  &:focus-visible {
+    outline: 2px solid #365d96;
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    img { transition: transform 180ms ease; }
+    &:hover img { transform: scale(1.025); }
   }
 `;
 
@@ -49,8 +82,8 @@ export const Title = styled.h3`
 `;
 
 export const ImageWrapper = styled.div`
-  width: 300px;
-  height: 300px;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
   position: relative;
   img {
     max-width: 100%;

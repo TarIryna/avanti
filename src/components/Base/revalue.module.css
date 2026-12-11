@@ -30,6 +30,41 @@
   font-size: 16px;
 }
 
+.exportForm > button,
+.revalueActions > button {
+  border-color: #b9bcc2;
+}
+
+.revalueActions > .primaryAction {
+  background-color: #252a33;
+  border-color: #252a33;
+  color: #fff;
+}
+
+.exportForm > button:focus-visible,
+.revalueActions > button:focus-visible {
+  outline: 2px solid #365d96;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .exportForm > button:enabled:hover,
+  .revalueActions > button:enabled:hover {
+    background-color: #f0f3f8;
+  }
+
+  .revalueActions > .primaryAction:enabled:hover {
+    background-color: #404955;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .exportForm > button,
+  .revalueActions > button {
+    transition: background-color 150ms ease;
+  }
+}
+
 @media screen and (max-width: 900px) {
   .revalueActions {
     grid-template-columns: repeat(3, minmax(0, 1fr));

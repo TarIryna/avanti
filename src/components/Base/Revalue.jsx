@@ -427,7 +427,7 @@ const RevaluePage = () => {
               value={price ?? ""}
               onChange={(e) => setPrice(e.target.value)}
             />
-            <S.CheckButton onClick={onRevaluate}>Провести переоцінку</S.CheckButton>
+            <S.CheckButton className={styles.primaryAction} onClick={onRevaluate}>Провести переоцінку</S.CheckButton>
             <S.CheckButton onClick={() => show({ queueShop: 0 })}>Відкрити цінники</S.CheckButton>
             <S.CheckButton onClick={deleteLabels}>     
               <Image

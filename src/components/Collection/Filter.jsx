@@ -142,10 +142,7 @@ const renderSizes = (sizes = []) => {
     <S.FilterWrapper>
       <S.FilterTitle>Фільтри і сортування</S.FilterTitle>
        <FormProvider {...methods}>
-        <form onSubmit={(e) => {
-                  e.preventDefault(); // Блокируем стандартную отправку браузера при Enter
-                  handleSubmit(onSubmit)(e);
-                }}>
+        <form onSubmit={(event) => event.preventDefault()}>
         <S.FilterGrid>
           {tabsData && <Select options={tabsData} label="Стать" value={watchedValues.gender} onChange={(nextValues) => updateParam("gender", nextValues)} isResetButton />}
           {seasons && <Select options={seasons} label="Сезон" value={watchedValues.season} onChange={(nextValues) => updateParam("season", nextValues)} isResetButton />}

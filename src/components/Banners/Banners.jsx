@@ -5,19 +5,21 @@ import * as S from "./styles";
 
 const Banners = () => {
   return (
-    <S.BannersWrapper>
-      {bannersData &&
-        bannersData.map((banner) => (
-          <S.BannerCard key={banner.text}>
+    <S.BannersWrapper aria-label="Категорії товарів">
+      {bannersData.map((banner, index) => (
+        <S.BannerCard key={banner.link} href={banner.link}>
+          <S.BannerImage>
             <Image
               src={banner.image}
-              alt={banner.text}
-              width="300"
-              height="500"
+              alt=""
+              fill
+              priority={index === 0}
+              sizes="(max-width: 1100px) 50vw, (max-width: 1600px) 25vw, 380px"
             />
-            <S.BannerButton href={banner.link}>{banner.text}</S.BannerButton>
-          </S.BannerCard>
-        ))}
+          </S.BannerImage>
+          <S.BannerLabel>{banner.text}<span aria-hidden="true">→</span></S.BannerLabel>
+        </S.BannerCard>
+      ))}
     </S.BannersWrapper>
   );
 };

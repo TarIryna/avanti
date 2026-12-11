@@ -21,6 +21,17 @@ export const InputWrapper = styled.div`
   height: 100%;
   ${({isBorder}) => (isBorder && 'border-radius: 16px;')};
   ${({isBorder, isError}) => ((isBorder && isError) ? 'border: 1px solid red;' : (isBorder && !isError) ? 'border: 1px solid grey;' : "")};
+
+  ${({ isBorder, isError }) => isBorder && css`
+    &:focus-within {
+      border-color: ${isError ? "#b52b36" : "#365d96"};
+      box-shadow: 0 0 0 3px ${isError ? "#b52b3626" : "#365d9626"};
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+  `};
 `;
 
 export const Recommended = styled.h4``;

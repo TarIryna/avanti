@@ -5,7 +5,9 @@ export const Container = styled.div`
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     min-width: 0;
     border-radius: 16px;
-    border: 0.5px solid grey;
+    border: 1px solid #dcdfe4;
+    background: #fff;
+    box-shadow: 0 2px 8px #17233b08;
 
     @media screen and (max-width: 480px) {
       grid-template-columns: minmax(0, 1fr);
@@ -99,8 +101,10 @@ export const SizeStock = styled.div`
   min-width: 24px;
   padding: 2px 4px;
   border: 1px solid #e5e5e5;
+  background-color: #f5f6f8;
   border-radius: 4px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   line-height: 1.25;
 

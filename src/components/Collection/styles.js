@@ -45,13 +45,18 @@ export const CollectionSearch = styled(SearchInput)`
 
 export const FilterWrapper = styled.div`
   width: 100%;
-  padding-bottom: 20px;
+  padding: clamp(10px, 1.5vw, 18px);
+  margin-bottom: 16px;
+  border: 1px solid #dce0e5;
+  border-radius: 16px;
+  background: #f7f8fa;
 
    select {
       background: white;
     }
-    select:focus-visible, select:focus, select:active {
-      outline: none;
+    select:focus-visible {
+      outline: 2px solid #365d96;
+      outline-offset: 2px;
     }
     select:focus:not(:focus-visible) {
       outline: none;
@@ -63,22 +68,17 @@ export const FilterWrapper = styled.div`
 
 
 export const FilterTitle = styled.h3`
-  text-align: center;
-  font-weight: 800;
-  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 650;
+  margin-bottom: 10px;
 `;
 
 export const FilterGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  column-gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 12px;
   @media screen and (max-width: 1024px) {
-    grid-template-columns: repeat(3, 1fr);
-    column-gap: 8px;
-  }
-  @media screen and (max-width: 540px) {
-    grid-template-columns: repeat(2, 50%);
-    column-gap: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
 

@@ -1,0 +1,55 @@
+.homePage {
+  min-height: calc(100svh - 130px);
+  padding: var(--home-nav-height, 100px) 20px 24px;
+  background-color: #f8f7f5;
+}
+
+@media (min-width: 1281px) {
+  :global(.app):has(> .homePage) {
+    --home-nav-height: 88px;
+  }
+}
+
+@media (max-width: 900px) {
+  .homePage {
+    padding: 77px 16px 20px;
+  }
+}
+
+.home {
+  max-width: 1560px;
+  margin-inline: auto;
+}
+
+.intro {
+  margin: 20px 0 28px;
+  text-align: center;
+  color: #252a33;
+}
+
+.intro h1 {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.12;
+  font-weight: 750;
+}
+
+.intro p {
+  margin: 10px 0 0;
+  color: #586171;
+  font-size: 18px;
+}
+
+@media (max-width: 767px) {
+  .intro {
+    margin-top: 14px;
+  }
+
+  .intro h1 {
+    font-size: 28px;
+  }
+
+  .intro p {
+    font-size: 15px;
+  }
+}

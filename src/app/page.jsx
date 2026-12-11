@@ -1,4 +1,5 @@
 import Banners from "@/components/Banners/Banners";
+import styles from "./home.module.css";
 
 // --- SEO для страницы ---
 export async function generateMetadata() {
@@ -15,14 +16,13 @@ export async function generateMetadata() {
 }
 
 const Home = () => (
-  <section className="page">
-    <div className="message"></div>
-    <h1 className="title">Магазин взуття Аванті в Ужгороді | Avanti - офіційний магазин</h1>
-    <p className="description">Магазин взуття <strong>Avanti (Аванті)</strong> — це сучасне жіноче та чоловіче взуття в 
-      <strong>Ужгороді</strong>. Ми пропонуємо стильне та якісне взуття з доставкою по Україні.
-    </p>
-    <div className="home">
-    <Banners />
+  <section className={styles.homePage}>
+    <div className={styles.home}>
+      <header className={styles.intro}>
+        <h1>Взуття та аксесуари Avanti</h1>
+        <p>Магазин в Ужгороді з доставкою по Україні</p>
+      </header>
+      <Banners />
     </div>
   </section>
 );

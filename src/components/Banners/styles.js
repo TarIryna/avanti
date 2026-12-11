@@ -1,41 +1,58 @@
 import styled from "@emotion/styled";
 import Link from "next/link";
 
-export const BannersWrapper = styled.div`
+export const BannersWrapper = styled.nav`
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  width: 100%;
-  @media screen and (max-width: 1280px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  @media screen and (max-width: 767px) {
-     gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1.5vw, 20px);
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 `;
 
-export const BannerCard = styled.div`
+export const BannerCard = styled(Link)`
+  min-width: 0;
+  overflow: hidden;
+  color: #252a33;
+  background: #fff;
+  border: 1px solid #dce0e5;
+  border-radius: 14px;
+
+  &:focus-visible {
+    outline: 2px solid #365d96;
+    outline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: #a8b2c0;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    transition: border-color 180ms ease;
+    img { transition: transform 240ms ease; }
+    &:hover img { transform: scale(1.035); }
+  }
+`;
+
+export const BannerImage = styled.div`
   position: relative;
-  img {
-    width: 100%;
-  }
-  a {
-    text-align: center;
-  }
+  aspect-ratio: 4 / 4.5;
+  overflow: hidden;
+  background: #f4f4f2;
+
+  img { object-fit: cover; }
 `;
 
-export const BannerButton = styled(Link)`
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 70%;
-  padding: 10px;
-  color: white;
-  font-size: 16px;
-  font-weight: 800;
-  background: rgba(1, 1, 1, 0.5);
-  border-radius: 16px;
+export const BannerLabel = styled.div`
   display: flex;
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 52px;
+  padding: 10px clamp(10px, 1.5vw, 20px);
+  font-size: clamp(14px, 1.7vw, 22px);
+  font-weight: 600;
 `;

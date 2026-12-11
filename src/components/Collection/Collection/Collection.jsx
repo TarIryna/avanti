@@ -6,7 +6,7 @@ import List from "../CardList";
 import Filter from "../Filter";
 import * as S from "./styles";
 
-export default function Collection({ initialData }) {
+export default function Collection({ initialData, title }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const pages =
@@ -22,17 +22,22 @@ export default function Collection({ initialData }) {
 
   return (
     <section className="container page">
+      <S.CollectionHeader>
+        <h1>{title}</h1>
+      </S.CollectionHeader>
       <Filter />
       {initialData && <List data={initialData.products} />}
       {!!pages && pages > 1 && (
-        <Pagination
-          count={initialData.pages}
-          page={page}
-          onChange={handleChangePage}
-          color="primary"
-          variant="outlined"
-          shape="rounded"
-        />
+        <S.PaginationWrapper>
+          <Pagination
+            count={initialData.pages}
+            page={page}
+            onChange={handleChangePage}
+            color="primary"
+            variant="outlined"
+            shape="rounded"
+          />
+        </S.PaginationWrapper>
       )}
       {initialData?.total === 0 && (
         <S.Message>По вашому запиту нічого не знайдено</S.Message>

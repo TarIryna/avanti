@@ -22,7 +22,7 @@ export const Navigation = styled.nav`
   transform: translate3d(-50%, 0, 0);
   z-index: 100;
   display: flex;
-  height: 100px;
+  height: var(--home-nav-height, 100px);
   width: 100%;
   align-items: center;
   background: black;

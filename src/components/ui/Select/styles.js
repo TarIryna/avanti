@@ -36,6 +36,8 @@ export const Input = styled(InputControl)`
   /* visibility: ${({ isVisible }) => (isVisible ? "visible" : "hidden")}; */
   &:focus {
     outline: none;
+    border-color: #365d96;
+    box-shadow: 0 0 0 2px #365d9626;
   }
     ${media.mobile}{
       ${({isOpenList}) => ( isOpenList ? 'border-radius: 12px 12px 0 0;' : 'border-radius: 12px;')}
@@ -72,6 +74,16 @@ export const OptionsList = styled.div`
  padding: 10px 0;
  max-height: 250px;
  overflow-y: auto;
+ box-shadow: 0 8px 20px #17233b14;
+
+ @media (prefers-reduced-motion: no-preference) {
+   animation: options-appear 140ms ease-out;
+ }
+
+ @keyframes options-appear {
+   from { opacity: 0; }
+   to { opacity: 1; }
+ }
 `
 
 export const Option = styled.div`
@@ -79,6 +91,14 @@ export const Option = styled.div`
   cursor: pointer;
   display: flex;
   gap: 5px;
+
+  @media (hover: hover) {
+    &:hover { background-color: #f0f3f8; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 140ms ease;
+  }
 `
 
 export const NoOptions = styled.div`
@@ -97,6 +117,11 @@ export const SelectButton = styled.button`
   z-index: 1;
    ${({isOpenList}) => ( isOpenList ? 'border-radius: 16px 16px 0 0;' : 'border-radius: 16px;')}
   border: 1px solid grey;
+
+  &:focus-visible {
+    outline: 2px solid #365d96;
+    outline-offset: 1px;
+  }
 
   ${media.mobile}{
     padding: 7px;
