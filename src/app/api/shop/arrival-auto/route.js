@@ -1,3 +1,5 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { OPERATION_TYPE } from "@/constants/constants";
 import { getDestinationName } from "@/data/destination";
 import Operation from "@/models/operation";
@@ -44,6 +46,9 @@ const yesterdayRangeInKyiv = () => {
 };
 
 export const GET = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     const shop = Number(new URL(request.url).searchParams.get("shop"));
     if (![1, 2].includes(shop)) {

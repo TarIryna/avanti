@@ -1,9 +1,14 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 // /api/shop/audit/route.js
 import Spending from "@/models/spendings";
 import { connectToDB } from "@/utils/database";
 import { calculateWorkHours } from '@/utils/workHours';
 
 export const GET = async (request, { params }) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
     // 1. Получаем query-параметры из URL запроса
     const { searchParams } = new URL(request.url);
     const shop = searchParams.get('shop');
@@ -38,6 +43,9 @@ export const GET = async (request, { params }) => {
 
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     const { staff, amount, comment, shop, type, startHour, endHour } = await request.json();
     let spending = { staff, amount, comment, shop, type };

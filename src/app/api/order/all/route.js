@@ -2,6 +2,10 @@ import Order from "@/models/order";
 import { connectToDB } from "@/utils/database";
 import mongoose from "mongoose";
 import { getTrackingStatusDocuments } from "@/lib/novaposhta/tracking";
+import { adminEmails } from "@/components/Admin/constants";
+import { denyApiAccess, denyOtherUser } from "@/lib/sectionAccess";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -36,9 +40,15 @@ async function refreshDeliveryStatuses(orders) {
 }
 
 export const GET = async (request) => {
+  const userId = new URL(request.url).searchParams.get("userId");
+  const session = await getServerSession(authOptions);
+  const denial = userId === null
+    ? await denyApiAccess(adminEmails, session)
+    : await denyOtherUser(userId, session);
+  if (denial) return denial;
+
   try {
     await connectToDB();
-    const userId = new URL(request.url).searchParams.get("userId");
     const filter = userId ? { creator: new mongoose.Types.ObjectId(userId) } : {};
     const orders = await Order.find(filter).sort({ createdAt: -1 }).lean();
 

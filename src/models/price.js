@@ -8,8 +8,9 @@ const PriceSchema = new Schema(
     secondPrice: {
           type: Number,
         },
+    newPrice: Number,
     code: {
-        type: Number,
+        type: String,
         },
     shop: {
       type: Number

@@ -1,12 +1,17 @@
-import Price from "@/models/price";
+import { baseEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
+import Revalue from "@/models/revalue";
 import Label from "@/models/label";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
 import { getRoundPrice } from "@/helpers/getRoundPrice";
-import { getProductCodeMatch, getProductPairCountMatch } from "@/helpers/productRevalueMatch";
+import { getProductCodeMatch, getProductPairCountMatch, getProductYearMatch } from "@/helpers/productRevalueMatch";
 
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess(baseEmails);
+  if (denial) return denial;
+
   try {
     const { filter, percent, price } = await request.json();
     const filterParams = getProductPairCountMatch(filter);
@@ -15,9 +20,12 @@ export const POST = async (request) => {
     if (!codeMatch) return Response.json({ error: "Некоректний код товару" }, { status: 400 });
     const hasCode = Boolean(codeMatch.$or || codeMatch.barcodes);
     Object.assign(filterParams, codeMatch);
-    if (filterParams.pop !== undefined && !filterParams.$expr && !hasCode) {
+    if (!filterParams.$expr && !hasCode) {
       filterParams.totalCount = { $gt: 0 };
     }
+    const yearMatch = getProductYearMatch(filter);
+    if (!yearMatch) return Response.json({ error: "Некоректний діапазон року-сезону" }, { status: 400 });
+    Object.assign(filterParams, yearMatch);
 
     const { 
       color, 
@@ -27,12 +35,11 @@ export const POST = async (request) => {
       type, 
       vendor, 
       view, 
-      year, 
       limit = 2000, 
       page = 1 
     } = filter;
 
-    await connectToDB();
+    const db = await connectToDB();
 
     if (season && season !== "null" && season?.length > 0) {
       filterParams.season = Array.isArray(season) ? { $in: season } : { $in: season.split(",") };
@@ -56,16 +63,12 @@ export const POST = async (request) => {
     if (view && view !== "null") filterParams.view = view;
     if (material && material !== "null") filterParams.material = Number(material);
     
-    if (year && year !== "null") {
-      filterParams.year = { $lte: Number(year) };
-    }
-
     const pipeline = [
       { $match: filterParams },
       {
         $facet: {
           data: [
-            { $sort: { vendor: 1 } }, 
+            { $sort: { code: 1 } },
             { $skip: (Number(page) - 1) * Number(limit) },
             { $limit: Number(limit) },
           ],
@@ -74,7 +77,7 @@ export const POST = async (request) => {
     ];
 
     const items = hasCode
-      ? await Product.find(filterParams).limit(2).lean()
+      ? await Product.aggregate([{ $match: filterParams }, { $limit: 2 }])
       : (await Product.aggregate(pipeline))[0]?.data || [];
 
     if (hasCode && items.length > 1) {
@@ -88,13 +91,13 @@ export const POST = async (request) => {
       });
     }
 
-    const pricesToInsert = [];
+    const history = [];
     const labelsToInsert = [];
     const productBulkOperations = [];
 
     for (const item of items) {
       // 1. Вычисляем базовую цену для расчёта (ваша логика)
-      const firstPrice = item.price2 ?? item.price;  
+      const firstPrice = item.price2 > 0 ? item.price2 : item.price;
       
       // 2. Рассчитываем новую цену (строго или по проценту, или фиксированную)
       let newPrice = null;
@@ -110,23 +113,21 @@ export const POST = async (request) => {
       // 3. КРИТИЧЕСКОЕ УСЛОВИЕ: переоцениваем только если новая цена МЕНЬШЕ текущей product.price
       if (newPrice < item.price) {
         
-        pricesToInsert.push({
-          product: item._id,
-          firstPrice: item.price2 ?? null,
-          secondPrice: item.price,
-          newPrice: newPrice,
+        history.push({
+          firstPrice,
+          newPrice,
           code: item.code,
-          shop: item.shop ?? null,
         });
 
         labelsToInsert.push({
-          product: item._id,
+          code: item.code,
+          shop: 0,
         });
 
         productBulkOperations.push({
           updateOne: {
-            filter: { _id: item._id },
-            update: { $set: { price: newPrice } }
+            filter: { _id: item._id, price: item.price, price2: item.price2 ?? null },
+            update: { $set: { price: newPrice, price2: firstPrice } }
           }
         });
       }
@@ -140,10 +141,12 @@ export const POST = async (request) => {
       });
     }
 
-    // Выполняем массовые операции только для прошедших валидацию товаров
-    await Price.insertMany(pricesToInsert);
-    await Label.insertMany(labelsToInsert);
-    await Product.bulkWrite(productBulkOperations);
+    await db.connection.transaction(async (session) => {
+      const result = await Product.bulkWrite(productBulkOperations, { session });
+      if (result.matchedCount !== productBulkOperations.length) throw new RevaluationConflict();
+      await Revalue.insertMany(history, { session });
+      await Label.insertMany(labelsToInsert, { session });
+    });
 
     return new Response(JSON.stringify({ success: true, processedCount: productBulkOperations.length }), { 
       status: 201,
@@ -151,6 +154,9 @@ export const POST = async (request) => {
     });
 
   } catch (error) {
+    if (error instanceof RevaluationConflict) {
+      return Response.json({ error: "Ціни змінилися. Оновіть результати та повторіть переоцінку." }, { status: 409 });
+    }
     console.error("POST /api/operation error:", error);
     return new Response(JSON.stringify({ error: "Failed to create operations", details: error.message }), { 
       status: 500,
@@ -158,3 +164,5 @@ export const POST = async (request) => {
     });
   }
 };
+
+class RevaluationConflict extends Error {}

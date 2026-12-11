@@ -16,7 +16,7 @@ const Size = ({ size, shop, setSizes, disabled }) => {
       <S.SizesBlock>
         <InputControl
           type="number"
-          min={defects}
+          min={shop === "3" && defects === 0 ? undefined : defects}
           step="1"
           value={size.q}
           disabled={disabled}

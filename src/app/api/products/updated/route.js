@@ -1,3 +1,5 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
@@ -5,6 +7,9 @@ export const dynamic = 'force-dynamic';
 
 
 export const GET = async () => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
     

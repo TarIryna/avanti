@@ -1,8 +1,13 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 // /api/shop/audit/route.js
 import Audit from "@/models/audit"; 
 import { connectToDB } from "@/utils/database";
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     // Получаем данные из фронтенда (номер магазина, название полки и объект отсканированных штрихкодов)
     const { shopId, shop, place, items } = await request.json(); 

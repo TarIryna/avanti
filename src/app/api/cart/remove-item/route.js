@@ -1,11 +1,14 @@
+import { denyOtherUser } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Cart from "@/models/cart";
 
 export async function PATCH(req) {
   try {
-    await connectToDB();
     const { creator, productId, size } = await req.json();
+    const denial = await denyOtherUser(creator);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!creator || !productId) {
       return NextResponse.json({ message: "creator and productId are required" }, { status: 400 });

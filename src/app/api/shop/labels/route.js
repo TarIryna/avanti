@@ -1,3 +1,5 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { publicProductProjection } from "@/lib/productProjection";
 import Label from "@/models/label";
@@ -7,6 +9,9 @@ export const dynamic = "force-dynamic";
 
 // 1. Получение товаров, у которых есть лейблы
 export const GET = async (request) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
       try {
         await connectToDB();
       const url = new URL(request.url);
@@ -15,14 +20,12 @@ export const GET = async (request) => {
       const shopId = shopParam === null ? null : Number(shopParam);
       const filter = shopParam === null
         ? {}
-        : exactShop && shopId !== 0
+        : exactShop
           ? { shop: shopId }
-          : exactShop
-            ? { $or: [{ shop: 0 }, { shop: { $exists: false } }, { shop: null }] }
-            : { $or: [{ shop: shopId }, { shop: 0 }, { shop: { $exists: false } }, { shop: null }] };
-      const labelRecords = await Label.find(filter, { code: 1, shop: 1, _id: 0 }).lean();
+          : { $or: [{ shop: shopId }, { shop: 0 }, { shop: { $exists: false } }, { shop: null }] };
+      const labelRecords = await Label.find({ ...filter, code: { $exists: true, $nin: [null, ""] } }, { code: 1, shop: 1, _id: 0 }).lean();
       const codes = labelRecords.map(({ code }) => String(code));
-      const products = await Product.find({ code: { $in: codes.map(Number) } })
+      const products = await Product.find({ code: { $in: codes } })
         .select(publicProductProjection).lean();
       const productsByCode = new Map(products.map((product) => [String(product.code), product]));
       const labels = labelRecords
@@ -48,6 +51,9 @@ export const GET = async (request) => {
 }
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   try {
     const { code, shop } = await request.json();
     const productCode = String(code ?? "").trim();
@@ -78,6 +84,9 @@ export const POST = async (request) => {
 
 // 2. Удаление ВСЕХ записей из таблицы labels
 export const DELETE = async (request) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   try {
     await connectToDB();
 

@@ -1,3 +1,4 @@
+import { denyOtherUser } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Cart from "@/models/cart";
@@ -9,9 +10,11 @@ import { publicProductProjection } from "@/lib/productProjection";
 // ========================
 export async function GET(req) {
   try {
-    await connectToDB();
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get("userId");
+    const denial = await denyOtherUser(userId);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!userId) return NextResponse.json({ items: [] }, { status: 400 });
 
@@ -31,9 +34,11 @@ export async function GET(req) {
 // ========================
 export async function POST(req) {
   try {
-    await connectToDB();
     const body = await req.json();
     const { creator, product, price, image, size, quantity, code } = body;
+    const denial = await denyOtherUser(creator);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!creator || !product || !size || !price)
       return NextResponse.json({ message: "creator, product, size and price are required" }, { status: 400 });
@@ -67,8 +72,10 @@ export async function POST(req) {
 // ========================
 export async function ADD_MANY(req) {
   try {
-    await connectToDB();
     const { items, userId } = await req.json();
+    const denial = await denyOtherUser(userId);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!Array.isArray(items) || items.length === 0)
       return NextResponse.json({ error: "No items provided" }, { status: 400 });
@@ -111,8 +118,10 @@ export async function ADD_MANY(req) {
 // ========================
 export async function REMOVE(req) {
   try {
-    await connectToDB();
     const { creator, product, size } = await req.json();
+    const denial = await denyOtherUser(creator);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!creator || !product || !size)
       return NextResponse.json({ message: "creator, product and size are required" }, { status: 400 });
@@ -138,9 +147,11 @@ export async function REMOVE(req) {
 // ========================
 export async function DELETE(req) {
   try {
-    await connectToDB();
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get("userId");
+    const denial = await denyOtherUser(userId);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!userId) return NextResponse.json({ message: "userId is required" }, { status: 400 });
 

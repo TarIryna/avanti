@@ -1,3 +1,5 @@
+import { baseEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Preorder from "@/models/preorder";
@@ -5,6 +7,9 @@ import Product from "@/models/product";
 
 
 export async function POST(req) {
+  const denial = await denyApiAccess(baseEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
 

@@ -1,14 +1,18 @@
+import { denyOtherUser, denyApiAccess } from "@/lib/sectionAccess";
+import { adminEmails } from "@/components/Admin/constants";
 import Order from "@/models/order";
 import { connectToDB } from "@/utils/database";
 
 export const GET = async (request, { params }) => {
+  const denial = await denyOtherUser(params.id);
+  if (denial) return denial;
   try {
     await connectToDB();
 
     const orders = await Order.find({
       creator: params.id,
       status: "new",
-    }).populate("creator");
+    }).populate("creator", "-password");
 
     return new Response(JSON.stringify(orders), { status: 200 });
   } catch (error) {
@@ -19,6 +23,8 @@ export const GET = async (request, { params }) => {
 };
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess(adminEmails);
+  if (denial) return denial;
   const { userId } = await request.json();
   const orderId = Math.random();
   try {
@@ -27,7 +33,7 @@ export const POST = async (request) => {
     const products = await Order.find({
       creator: userId,
       status: "new",
-    }).populate("creator");
+    }).populate("creator", "-password");
 
     products.map((item) => {
       const newItem = new Order({

@@ -1,3 +1,5 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { publicProductProjection } from "@/lib/productProjection";
 import { connectToDB } from "@/utils/database";
@@ -5,6 +7,9 @@ import { connectToDB } from "@/utils/database";
 export const dynamic = "force-dynamic";
 
 export const GET = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   const { searchParams } = new URL(request.url);
   const query = searchParams.get("query")?.trim();
   const byModel = searchParams.get("field") === "model";

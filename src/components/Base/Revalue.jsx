@@ -12,17 +12,25 @@ import { useModal } from '@ebay/nice-modal-react';
 import IconDelete from "@/assets/icons/delete.svg";
 import Image from 'next/image';
 import styles from "./revalue.module.css";
+import { getKyivDateKey } from "@/helpers/redirectReport";
 
 registerDynamicModal(
   MODALS.LABELS_MODAL,
   import("@/components/modals/LabelsModal/LabelsModal")
 );
 
+const yearRangeFields = [
+  { name: "yearPlus", label: "Рік-сезон від" },
+  { name: "yearMinus", label: "Рік-сезон до" },
+];
+
 const RevaluePage = () => {
    const [list, setList] = useState([])
    const [percent, setPercent] = useState("")
    const [price, setPrice] = useState("")
    const [filter, setFilter] = useState(null)
+   const [exportDate, setExportDate] = useState(getKyivDateKey)
+   const [exporting, setExporting] = useState(false)
    const {show} = useModal(MODALS.LABELS_MODAL)
 
      const methods = useForm({
@@ -30,6 +38,8 @@ const RevaluePage = () => {
          type: 1,
          season: [],      // для isMulti
          year: "",
+         yearPlus: "",
+         yearMinus: "",
          gender: [],      // для isMulti
          vendor: [],      // для isMulti
          color: [],       // для isMulti
@@ -64,6 +74,10 @@ const RevaluePage = () => {
       });
 
      const result = await res.json();
+     if (!res.ok) {
+      toast.error(result.error || "Не вдалося знайти товари");
+      return;
+     }
      if (result.products){
       setList(result.products);
       setFilter(searchFilter);
@@ -90,7 +104,11 @@ const RevaluePage = () => {
   if (!filter || (!percent && !price)){
     return
   }
-  if ((filter.productCode ?? "").trim() !== watch("productCode").trim()) {
+  const productCode = watch("productCode").trim();
+  const yearChanged = !productCode && ["year", "yearPlus", "yearMinus"].some(
+    (name) => filter[name] !== watch(name)
+  );
+  if ((filter.productCode ?? "").trim() !== productCode || yearChanged) {
     toast.error("Спочатку оновіть результати пошуку");
     return;
   }
@@ -111,6 +129,31 @@ const RevaluePage = () => {
   } catch (e) {
     console.log(e)
   }
+ }
+
+ const exportRevaluations = async (event) => {
+    event.preventDefault();
+    setExporting(true);
+    try {
+      const params = new URLSearchParams({ date: exportDate });
+      const response = await fetch(`/api/base/export/revaluations?${params}`);
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.error || "Не вдалося експортувати переоцінку.");
+      }
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `revaluations-${exportDate}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      toast.error(error.message || "Не вдалося завантажити CSV.");
+    } finally {
+      setExporting(false);
+    }
  }
 
  const deleteLabels = async () => {
@@ -175,7 +218,9 @@ const RevaluePage = () => {
                       render={({ field }) => (
                         <Select 
                           options={years} 
+                          sortDescending
                           label="Рік-сезон"
+                          className={styles.year}
                           placeholder="Пошук періоду..."
                           isInput={true}
                           value={field.value} 
@@ -186,6 +231,27 @@ const RevaluePage = () => {
                     />
 
 
+
+                    {yearRangeFields.map(({ name, label }) => (
+                      <Controller
+                        key={name}
+                        control={control}
+                        name={name}
+                        render={({ field }) => (
+                          <Select
+                            options={years}
+                            sortDescending
+                            label={label}
+                            className={styles[name]}
+                            placeholder="Пошук періоду..."
+                            isInput={true}
+                            value={field.value}
+                            onChange={field.onChange}
+                            tabIndex={4}
+                          />
+                        )}
+                      />
+                    ))}
 
                         <Controller
                       control={control}
@@ -327,10 +393,24 @@ const RevaluePage = () => {
                 </S.CheckButton>
              </S.Form>
           </FormProvider>
+          <form className={styles.exportForm} onSubmit={exportRevaluations}>
+            <Input
+              type="date"
+              label="Дата переоцінки"
+              value={exportDate}
+              onChange={(event) => setExportDate(event.target.value)}
+              max={getKyivDateKey()}
+              isBorder
+              required
+            />
+            <S.CheckButton type="submit" disabled={!exportDate || exporting}>
+              {exporting ? "Завантаження…" : "Експорт переоцінки CSV"}
+            </S.CheckButton>
+          </form>
           <S.ListRevalue>
               {list && list.map(item => <RevalueCard item={item} percent={percent} price={price}/>)}
           </S.ListRevalue>
-          <S.ButtonsConatainer>
+          <div className={styles.revalueActions}>
             <Input
               type="number"
               label="% знижки"
@@ -339,16 +419,16 @@ const RevaluePage = () => {
               value={percent ?? ""}
               onChange={(e) => setPercent(e.target.value)}
               />
-            <S.CheckButton onClick={onRevaluate}>Провести переоцінку</S.CheckButton>
-           <Input
+            <Input
               type="number"
               label="Нова ціна"
               isBorder
               tabIndex={21}
               value={price ?? ""}
               onChange={(e) => setPrice(e.target.value)}
-              />
-            <S.CheckButton onClick={() => show()}>Відкрити цінники</S.CheckButton>
+            />
+            <S.CheckButton onClick={onRevaluate}>Провести переоцінку</S.CheckButton>
+            <S.CheckButton onClick={() => show({ queueShop: 0 })}>Відкрити цінники</S.CheckButton>
             <S.CheckButton onClick={deleteLabels}>     
               <Image
                 className="pointer"
@@ -358,7 +438,7 @@ const RevaluePage = () => {
                 alt="delete"
               />
               Видалити цінники</S.CheckButton>
-          </S.ButtonsConatainer>
+          </div>
       </section>
     )
 }

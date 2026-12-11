@@ -1,9 +1,14 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { OPERATION_TYPE } from "@/constants/constants";
 import Operation from "@/models/operation";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   const { item, type } = await request.json();
 
   try {

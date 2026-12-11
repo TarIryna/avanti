@@ -1,3 +1,5 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Client from "@/models/client";
 import { connectToDB } from "@/utils/database";
 
@@ -9,6 +11,9 @@ const todayInKyiv = () => new Intl.DateTimeFormat("en-CA", {
 }).format(new Date());
 
 export const GET = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     const query = new URL(request.url).searchParams.get("search")?.trim();
     if (!query) return Response.json({ clients: [] });
@@ -29,6 +34,9 @@ export const GET = async (request) => {
 };
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     const { surname, name, phone, shop } = await request.json();
     if (![surname, name, phone].every((value) => typeof value === "string" && value.trim())) {

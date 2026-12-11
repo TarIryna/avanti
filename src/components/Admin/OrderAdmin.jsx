@@ -16,6 +16,7 @@ registerDynamicModal(
 );
     
 export const OrderAdmin = ({order}) => {
+    const displayStatus = order.status === "in process" ? "in_progress" : order.status;
     const phone = String(order.delivery.phone ?? "").trim();
     const compactPhone = phone.replace(/[\s()-]/g, "");
     const viberNumber = /^0\d{9}$/.test(compactPhone)
@@ -213,7 +214,7 @@ const cancelOrder = async () => {
     return (
         <S.CartWrapper>
             <S.Subtitle>{`Зaмовлення № :${order.createdAt?.replace("T", " ")?.slice(0, 16)}`}
-                {order?.status && statuses && <S.Status status={order.status}>{`${statuses[order.status]}`}</S.Status>}
+                {displayStatus && <S.Status status={displayStatus}>{statuses[displayStatus] ?? displayStatus}</S.Status>}
                 </S.Subtitle>
                 {order.payment?.method === PAYMENT_METHODS.LIQPAY && (
                   <S.Payment>

@@ -8,15 +8,19 @@ import { connectToDB } from "@/utils/database";
 import { shopEmails } from "@/data/emails";
 import { giftBarcodeRequired, giftDate, giftNominals, isGiftBarcode, isGiftProduct } from "@/lib/gifts";
 import { findGiftBarcode } from "@/lib/giftPurchases";
-import { getSectionAccess } from "@/lib/sectionAccess";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import GiftPurchase from "@/models/giftPurchase";
 import { saleCheckTotal } from "@/utils/saleCheck";
+import { arrivalPlatformNames, findArrivalSize, planArrivalSize } from "@/lib/arrivalStock";
 
 class InsufficientDispatchStock extends Error {}
 class InvalidGiftReturn extends Error {}
 class InvalidExchange extends Error {}
+class InvalidArrival extends Error {}
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
   const { client, items, terminal, shop, type: operationType, exchangeId, addBarcodes = false } = await request.json();
   const isExchange = exchangeId !== undefined;
   const type = isExchange ? undefined : operationType;
@@ -39,13 +43,18 @@ export const POST = async (request) => {
   const isInternetShop = internetShops.includes(shopKey);
 
   try {
+    if (isArrival && (!Array.isArray(items) || !items.length || items.some((item) => (
+      !Array.isArray(item?.size) || !item.size.length || item.size.some((entry) => (
+        !String(entry?.size ?? "").trim() || !Number.isSafeInteger(Number(entry.q)) || Number(entry.q) < 1
+      )) || item.quantity !== item.size.reduce((sum, entry) => sum + Number(entry.q), 0)
+    )))) {
+      return Response.json({ success: false, error: "Перевірте розміри та кількість пар у приході." }, { status: 400 });
+    }
+
     let exchangeTerminalType;
     let exchangeTerminalTotal;
     let exchangeItems;
     if (isExchange) {
-      if (await getSectionAccess(shopEmails) !== "allowed") {
-        return Response.json({ success: false, error: "Немає доступу до обміну." }, { status: 403 });
-      }
       if (!["1", "2", "3"].includes(shopKey) || typeof exchangeId !== "string" ||
         !/^[a-f0-9]{24}$/.test(exchangeId) || !Array.isArray(items) ||
         items.some((item) => !item || ![OPERATION_TYPE.SALE, OPERATION_TYPE.RETURN].includes(item.type) ||
@@ -75,9 +84,6 @@ export const POST = async (request) => {
     }
     const giftReturns = isReturn ? items.filter((item) => isGiftProduct(item.code) || item.giftBarcode != null) : [];
     if (giftReturns.length) {
-      if (await getSectionAccess(shopEmails) !== "allowed") {
-        return Response.json({ success: false, error: "Немає доступу до повернення сертифікатів." }, { status: 403 });
-      }
       for (const item of giftReturns) {
         if (!isGiftProduct(item.code) || typeof item.giftBarcode !== "string" || !isGiftBarcode(item.giftBarcode)) {
           return Response.json({ success: false, error: giftBarcodeRequired }, { status: 400 });
@@ -90,19 +96,19 @@ export const POST = async (request) => {
     if (isDecrease && items.some((item) => !Number.isInteger(Number(item.destination)) || Number(item.destination) < 1)) {
       return Response.json({ success: false, error: "Для списання потрібно вказати призначення" }, { status: 400 });
     }
-    if (isArrival) {
+    const checkArrivalTransfers = async (session) => {
       const sourceOperationIds = items.map((item) => item.sourceOperationId).filter(Boolean);
       if (sourceOperationIds.length) {
         const existingArrival = await Operation.exists({
           type: OPERATION_TYPE.ARRIVAL,
           shop: Number(shop),
           sourceOperationId: { $in: sourceOperationIds },
-        });
-        if (existingArrival) {
-          return Response.json({ success: false, error: "Одне або кілька списань вже додані в прихід" }, { status: 409 });
+        }).session(session);
+        if (existingArrival || new Set(sourceOperationIds).size !== sourceOperationIds.length) {
+          throw new InvalidArrival("Одне або кілька списань вже додані в прихід");
         }
       }
-    }
+    };
     const isRozetkaDispatch = (item) => isDecrease && Number(item.destination) === 4 && shopKey !== "4";
     const lastRate = await Rate.findOne().sort({ timestamp: -1 });
     const rate = lastRate?.rate ?? 45;
@@ -166,6 +172,8 @@ export const POST = async (request) => {
         const product = await (session ? productQuery.session(session) : productQuery);
         if (!product && dispatchToRozetka) throw new InsufficientDispatchStock();
         if (!product && isExchange) throw new InvalidExchange(`Товар ${item.code} не знайдено.`);
+        if (!product && isArrival) throw new InvalidArrival(`Товар ${item.code} не знайдено.`);
+        const arrivalNotes = [];
 
         // Множитель количества для записи в историю операций
         const multiplier = [OPERATION_TYPE.SALE, OPERATION_TYPE.DECREASE, OPERATION_TYPE.TRANSIT].includes(type) ? -1 : 1;
@@ -251,14 +259,32 @@ export const POST = async (request) => {
               else sizesAll[shopKey].push({ size: itemSize.size, q: itemSize.q });
             }
 
-            // Г) Приход (ARRIVAL) — зачисляем в магазин, автоматически снимаем со склада транзита "3"
             else if (isArrival) {
-              if (sizeObj) sizeObj.q += itemSize.q;
-              else shopSizes.push({ size: itemSize.size, q: itemSize.q });
+              const size = String(itemSize.size);
+              const q = Number(itemSize.q);
+              const plan = planArrivalSize(sizesAll, shopKey, { ...itemSize, size, q }, Boolean(item.sourceOperationId));
+              if (plan.error) throw new InvalidArrival(`Товар ${item.code}, розмір ${size}: ${plan.error}`);
 
-              if (!sizesAll[shop3]) sizesAll[shop3] = [];
-              let tObj = sizesAll[shop3].find((s) => s.size === itemSize.size);
-              if (tObj) tObj.q = Math.max(0, tObj.q - itemSize.q);
+              sizeObj = findArrivalSize(shopSizes, size);
+              if (sizeObj) sizeObj.q = Number(sizeObj.q ?? 0) + q;
+              else shopSizes.push({ size, q });
+
+              if (plan.regular || plan.shortage) {
+                sizesAll[shop3] ??= [];
+                const transitSize = findArrivalSize(sizesAll[shop3], size);
+                const balance = Number(transitSize?.q ?? 0) - plan.regular - plan.shortage;
+                if (transitSize) transitSize.q = balance;
+                else sizesAll[shop3].push({ size, q: balance });
+                if (plan.shortage) arrivalNotes.push(`розмір ${size}: склад 3 −${plan.shortage} пар (залишок ${balance})`);
+              }
+
+              if (plan.online) {
+                findArrivalSize(sizesAll[plan.source], size).q -= plan.online;
+                const onlineCatalogSize = findArrivalSize(sizes, size);
+                if (onlineCatalogSize) onlineCatalogSize.q = Number(onlineCatalogSize.q ?? 0) + plan.online;
+                else sizes.push({ size, q: plan.online });
+                arrivalNotes.push(`розмір ${size}: повернення з ${arrivalPlatformNames[plan.source]} · ${plan.online} пар`);
+              }
             }
 
             // Д) Списание (DECREASE) — снимаем из магазина, временно кладем на склад транзита "3"
@@ -299,9 +325,9 @@ export const POST = async (request) => {
 
           //---4. Для прихода добавляем ценник. Штрихкоды печатаются отдельно.
           if (isArrival) {
-            await Label.create({ code: item.code, shop: Number(shop) || 0 });
+            await Label.create([{ code: item.code, shop: Number(shop) || 0 }], { session });
             if (addBarcodes) {
-              await Barcodes.create({code: item.code, amount: currentQuantity, shop: Number(shop)});
+              await Barcodes.create([{ code: item.code, amount: currentQuantity, shop: Number(shop) }], { session });
             }
           }
 
@@ -323,7 +349,7 @@ export const POST = async (request) => {
         // Автоматическое формирование красивых лог-комментариев
         let autoComment = item.comment ?? null;
         if (isExchange) autoComment = autoComment ? `Обмін · ${autoComment}` : "Обмін";
-        if (isArrival) autoComment = `${item.comment ?? ''}`.trim();
+        if (isArrival) autoComment = [String(item.comment ?? "").trim(), ...arrivalNotes].filter(Boolean).join(" · ");
         if (isDecrease) autoComment = `${item.comment ?? ''} `.trim();
         
         if (isTransit) {
@@ -376,8 +402,9 @@ export const POST = async (request) => {
         }
         await Operation.insertMany(operations, { session });
       });
-    } else if (giftReturns.length || items.some(isRozetkaDispatch)) {
+    } else if (isArrival || giftReturns.length || items.some(isRozetkaDispatch)) {
       await db.connection.transaction(async (session) => {
+        if (isArrival) await checkArrivalTransfers(session);
         const operations = [];
         for (const item of items) operations.push(await processItem(item, session));
         await Operation.insertMany(operations, { session });
@@ -389,7 +416,7 @@ export const POST = async (request) => {
     return new Response(JSON.stringify({ success: true }), { status: 201 });
 
   } catch (error) {
-    if (error instanceof InvalidExchange) {
+    if (error instanceof InvalidExchange || error instanceof InvalidArrival) {
       return Response.json({ success: false, error: error.message }, { status: 409 });
     }
     if (error instanceof InvalidGiftReturn) {

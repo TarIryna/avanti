@@ -61,7 +61,7 @@ export const authOptions = {
 
     async session({ session, token }) {
       session.user.id = token.id;
-      const dbUser = await User.findById(token.id).lean();
+      const dbUser = await User.findById(token.id).select("-password").lean();
 
       if (dbUser) {
         session.user = {
@@ -73,6 +73,7 @@ export const authOptions = {
     },
 
     async signIn({ account, profile, credentials }) {
+      if (account?.provider === "google" && profile?.email_verified !== true) return false;
       try {
         await connectToDB();
 

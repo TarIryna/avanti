@@ -63,7 +63,7 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
   const allGroups = [
     {
       shopId: 0,
-      title: "Общие ценники (shop: 0)",
+      title: "Цінники з бази (shop: 0)",
       items: labels.filter((item) => Number(item.labelShop ?? 0) === 0),
     },
     ...(currentShop === 0 ? [] : [{
@@ -108,7 +108,7 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
                   <S.PrintGroupHeader>
                     <S.PrintGroupTitle>{group.title} · {group.items.length}</S.PrintGroupTitle>
                     <S.PrintButton type="button" disabled={!group.items.length} onClick={() => printGroup(group.shopId)}>
-                      Печать shop: {group.shopId}
+                      {group.shopId === 0 ? "Друк цінників з бази" : `Друк цінників магазину ${group.shopId}`}
                     </S.PrintButton>
                   </S.PrintGroupHeader>
                   <div className={`labels-print-root print-root${printShop === group.shopId ? " print-selected" : ""}`}>

@@ -1,3 +1,4 @@
+import { denyOtherUser } from "@/lib/sectionAccess";
 import Order from "@/models/order";
 import Cart from "@/models/cart";
 import Product from "@/models/product";
@@ -10,6 +11,11 @@ import { createLiqPayCheckout, getLiqPayKeys } from "@/utils/liqpay";
 
 export const POST = async (request) => {
   let { delivery, items, userId, paymentMethod = PAYMENT_METHODS.MANAGER } = await request.json();
+  const accountId = userId;
+  if (accountId != null) {
+    const denial = await denyOtherUser(accountId);
+    if (denial) return denial;
+  }
   if (!Object.values(PAYMENT_METHODS).includes(paymentMethod)) {
     return new Response("Невідомий спосіб оплати", { status: 400 });
   }
@@ -82,23 +88,18 @@ export const POST = async (request) => {
     // 1️⃣ Если userId нет → создаём гостевого пользователя
     let createdGuest = false;
     if (!userId) {
-      const existingUser = await User.findOne({ $or: [{ email: delivery.email }] });
-      if (existingUser) {
-        userId = existingUser._id;
-      } else {
-        const guestEmail = `guest_${Date.now()}@avanti.local`;
-        const newGuest = await User.create({
-          email: guestEmail,
-          username: guestEmail,
-          name: delivery.name || "Guest",
-          surname: delivery.surname || "",
-          phone: delivery.phone || "",
-          password: "",
-          isGuest: true,
-        });
-        userId = newGuest._id;
-        createdGuest = true;
-      }
+      const guestEmail = `guest_${Date.now()}@avanti.local`;
+      const newGuest = await User.create({
+        email: guestEmail,
+        username: guestEmail,
+        name: delivery.name || "Guest",
+        surname: delivery.surname || "",
+        phone: delivery.phone || "",
+        password: "",
+        isGuest: true,
+      });
+      userId = newGuest._id;
+      createdGuest = true;
     }
 
     // 2️⃣ Проверяем товары, пересчитываем сумму и обновляем остатки на складе
@@ -146,8 +147,8 @@ export const POST = async (request) => {
     });
 
     // 4️⃣ Чистим корзину (если пользователь был авторизован)
-    if (userId) {
-      await Cart.deleteMany({ creator: userId });
+    if (accountId) {
+      await Cart.deleteMany({ creator: accountId });
     }
 
     // 5️⃣ Отправка уведомления в Telegram

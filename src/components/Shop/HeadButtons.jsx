@@ -30,6 +30,7 @@ const HeadButtons = ({isSale, shop, isMain, isArrival}) => {
         {isMain && shop != null && (
           <>
             <Button type="button" onClick={() => showLabels({ shop, queueShop: shop })}>Цінники</Button>
+            <Button type="button" onClick={() => showLabels({ queueShop: 0 })}>Цінники з бази</Button>
             <Button type="button" onClick={() => showBarcodes({ shop })}>Штрихкоди</Button>
           </>
         )}

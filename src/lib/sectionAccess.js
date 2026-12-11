@@ -17,3 +17,23 @@ export async function requireSectionAccess(allowedEmails) {
     redirect("/");
   }
 }
+
+export async function denyApiAccess(allowedEmails, session = undefined) {
+  const access = await getSectionAccess(allowedEmails, session);
+  if (access === "allowed") return null;
+  return accessDenial(access === "unauthenticated" ? 401 : 403);
+}
+
+function accessDenial(status) {
+  return Response.json(
+    { error: status === 401 ? "Увійдіть в обліковий запис." : "Недостатньо прав доступу." },
+    { status }
+  );
+}
+
+export async function denyOtherUser(userId, session = undefined) {
+  if (session === undefined) session = await getServerSession(authOptions);
+  if (!session?.user?.id) return accessDenial(401);
+  if (typeof userId !== "string" || userId !== session.user.id) return accessDenial(403);
+  return null;
+}

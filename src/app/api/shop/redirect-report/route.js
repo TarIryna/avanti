@@ -1,3 +1,5 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Product from '@/models/product';
 import Operation from '@/models/operation';
 import { connectToDB } from '@/utils/database';
@@ -8,6 +10,9 @@ import { buildRedirectReport, getRedirectReportRange } from '@/helpers/redirectR
 export const dynamic = 'force-dynamic';
 
 export const GET = async (request) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   try {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get('mode') || 'operations';

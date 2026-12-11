@@ -1,3 +1,4 @@
+import { denyOtherUser } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Cart from "@/models/cart";
@@ -5,9 +6,11 @@ import Cart from "@/models/cart";
 
 export async function DELETE(req) {
   try {
-    await connectToDB();
     const { searchParams } = new URL(req.url);
     const creator = searchParams.get("creator");
+    const denial = await denyOtherUser(creator);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!creator) {
       return NextResponse.json({ message: "creator is required" }, { status: 400 });

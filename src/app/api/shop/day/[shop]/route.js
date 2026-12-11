@@ -1,3 +1,5 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { getShopStockByPrice } from "@/lib/shopStock";
 import { publicProductProjection } from "@/lib/productProjection";
 import Operation from "@/models/operation";
@@ -7,6 +9,9 @@ import Spending from "@/models/spendings";
 import { kyivStartOfDay, parseDate } from "@/utils/kyivDate";
 
 export const GET = async (request, { params }) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   const { shop: shopParam } = await params;
   const shop = Number(shopParam);
   const { searchParams } = new URL(request.url);

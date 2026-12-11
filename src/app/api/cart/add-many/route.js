@@ -1,3 +1,4 @@
+import { denyOtherUser } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Cart from "@/models/cart";
@@ -9,8 +10,10 @@ import Product from "@/models/product";
 // ========================
 export async function ADD_MANY(req) {
   try {
-    await connectToDB();
     const { items, userId } = await req.json();
+    const denial = await denyOtherUser(userId);
+    if (denial) return denial;
+    await connectToDB();
 
     if (!Array.isArray(items) || items.length === 0)
       return NextResponse.json({ error: "No items provided" }, { status: 400 });

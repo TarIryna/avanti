@@ -1,10 +1,13 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess, getSectionAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
-import { shopEmails } from "@/data/emails";
-import { getSectionAccess } from "@/lib/sectionAccess";
 import { deleteUploadedProductImage, uploadProductImage } from "@/lib/productImageUpload";
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   const uploaded = [];
   let saving = false;
 

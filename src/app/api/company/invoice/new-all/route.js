@@ -1,3 +1,5 @@
+import { baseEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Invoice from "@/models/invoice";
@@ -8,6 +10,9 @@ import Invoice from "@/models/invoice";
 // ========================
 
 export async function POST(req) {
+  const denial = await denyApiAccess(baseEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
 

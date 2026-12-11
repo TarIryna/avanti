@@ -1,3 +1,7 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 //api>product>update>route.js
 import Product from "@/models/product";
 import { publicProductProjection } from "@/lib/productProjection";
@@ -5,8 +9,16 @@ import { connectToDB } from "@/utils/database";
 import { applyDefectStockChange, validateDefectStock } from "@/utils/defectStock";
 
 export const PUT = async (request) => {
+  const session = await getServerSession(authOptions);
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails], session);
+  if (denial) return denial;
+
   // Получаем данные с фронтенда
   const { images, code, video, sizesGroup, sizes_all } = await request.json(); 
+  if (sizesGroup !== undefined || sizes_all !== undefined) {
+    const stockDenial = await denyApiAccess(baseEmails, session);
+    if (stockDenial) return stockDenial;
+  }
 
   try {
     if (sizes_all !== undefined) {

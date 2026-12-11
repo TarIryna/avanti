@@ -1,11 +1,13 @@
 import Order from "@/models/order";
 import { connectToDB } from "@/utils/database";
 import { adminEmails } from "@/components/Admin/constants";
-import { getSectionAccess } from "@/lib/sectionAccess";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { isValidObjectId } from "mongoose";
 import { ORDER_STATUSES_BEFORE_SHIPPING } from "@/constants/constants";
 
 export const DELETE = async (request, { params }) => {
+  const denial = await denyApiAccess(adminEmails);
+  if (denial) return denial;
   try {
     await connectToDB();
 
@@ -19,6 +21,8 @@ export const DELETE = async (request, { params }) => {
 };
 
 export const PUT = async (req, { params }) => {
+  const denial = await denyApiAccess(adminEmails);
+  if (denial) return denial;
   const body = await req.json().catch(() => null);
   const { id } = params;
 
@@ -28,11 +32,6 @@ export const PUT = async (req, { params }) => {
 
   const attachingTtn = Object.hasOwn(body, "ttn");
   if (attachingTtn || body.status === "in_progress") {
-    const access = await getSectionAccess(adminEmails);
-    if (access !== "allowed") {
-      return new Response(null, { status: access === "unauthenticated" ? 401 : 403 });
-    }
-
     if (!isValidObjectId(id)) {
       return Response.json({ error: "Некоректний номер замовлення." }, { status: 400 });
     }

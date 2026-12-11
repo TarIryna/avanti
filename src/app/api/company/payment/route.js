@@ -1,3 +1,5 @@
+import { baseEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Payment from "@/models/payment";
@@ -7,6 +9,9 @@ import Payment from "@/models/payment";
 // Добавление одного товара
 // ========================
 export async function POST(req) {
+  const denial = await denyApiAccess(baseEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
     const body = await req.json();
@@ -21,6 +26,9 @@ export async function POST(req) {
 }
 
 export async function PUT(req) {
+  const denial = await denyApiAccess(baseEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
     const body = await req.json();
@@ -47,6 +55,9 @@ export async function PUT(req) {
 }
 
 export async function DELETE(req) {
+  const denial = await denyApiAccess(baseEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
     const { searchParams } = new URL(req.url);

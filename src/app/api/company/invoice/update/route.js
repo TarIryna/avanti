@@ -1,3 +1,4 @@
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Invoice from "@/models/invoice";
@@ -27,6 +28,9 @@ export async function DELETE(req) {
 }
 
 export async function PUT(req) {
+  const denial = await denyApiAccess(baseEmails);
+  if (denial) return denial;
+
   try {
     // 1. Подключаемся к базе данных
     await connectToDB();

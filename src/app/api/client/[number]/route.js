@@ -1,7 +1,12 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Client from "@/models/client";
 import { connectToDB } from "@/utils/database";
 
 export const GET = async (request, { params }) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
     const { number } = await params;
@@ -14,6 +19,9 @@ export const GET = async (request, { params }) => {
 };
 
 export const PATCH = async (request, { params }) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     const { number } = await params;
     const { surname, name, phone, shop } = await request.json();

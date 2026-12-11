@@ -1,3 +1,5 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import { uploadProductImage } from "@/lib/productImageUpload";
 import { v2 as cloudinary } from "cloudinary";
 import Product from "@/models/product";
@@ -14,6 +16,9 @@ async function findProductForImage(code) {
 }
 
 export async function POST(req) {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   try {
     const data = await req.formData();
     const file = data.get("file");
@@ -61,6 +66,9 @@ export async function POST(req) {
 
 
 export async function GET(req) {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   const { searchParams } = new URL(req.url);
   const startDate = searchParams.get("date");
   const parsedDate = startDate ? new Date(`${startDate}T00:00:00.000Z`) : null;
@@ -164,6 +172,9 @@ export async function GET(req) {
 }
 
 export async function DELETE(req) {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   let deleteStage = "read query parameters";
   try {
     const { searchParams } = new URL(req.url);

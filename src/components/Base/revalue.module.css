@@ -4,12 +4,74 @@
   gap: 8px;
 }
 
+.exportForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+}
+
+.revalueActions {
+  --shop-operation-field-height: 50px;
+  --shop-operation-action-height: 50px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) repeat(3, minmax(0, 1.5fr));
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.revalueActions > button {
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 6px 12px;
+  font-size: 16px;
+}
+
+@media screen and (max-width: 900px) {
+  .revalueActions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .revalueActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .revalueActions > button {
+    grid-column: 1 / -1;
+  }
+}
+
 .selectGrid > :last-child {
   height: auto;
 }
 
 .selectGrid > :last-child > :first-child {
   height: 40px;
+}
+
+@media screen and (width > 600px) {
+  .year,
+  .yearPlus,
+  .yearMinus {
+    grid-column: 3;
+  }
+
+  .year {
+    grid-row: 1;
+  }
+
+  .yearPlus {
+    grid-row: 2;
+  }
+
+  .yearMinus {
+    grid-row: 3;
+  }
 }
 
 @media screen and (max-width: 600px) {

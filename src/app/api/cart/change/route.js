@@ -1,3 +1,4 @@
+import { denyOtherUser } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Cart from "@/models/cart";
@@ -8,11 +9,13 @@ import Cart from "@/models/cart";
 // ========================
 export async function PUT(req) {
   try {
-    await connectToDB();
 
     const body = await req.json();
 
     const { creator, product, price, image, size, quantity, code } = body;
+    const denial = await denyOtherUser(creator);
+    if (denial) return denial;
+    await connectToDB();
 
 
     if (!creator || !product || !size || typeof quantity !== "number") {

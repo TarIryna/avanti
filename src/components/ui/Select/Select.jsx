@@ -19,7 +19,8 @@ const CustomSelect = ({
   isMulti = false,
   disabled = false,
   name,
-  lang = "ukr"
+  lang = "ukr",
+  sortDescending = false,
 }) => {
   // 1. Создаем внутренний стейт, который инициализируется из defaultValue или пустой структуры
   const [internalValue, setInternalValue] = useState(() => {
@@ -57,9 +58,8 @@ const normalizedOptions = useMemo(() => {
       name: item.name || (lang === "ukr" ? item.ukr : item.ru) || "",
       value: item.value ?? item.id ?? ""
     }))
-    // Правильно: сортировка по алфавиту от А до Я (или от меньшего года к большему)
-    .sort((a, b) => a.name.localeCompare(b.name));
-}, [options, lang]); // Добавили lang в зависимости, чтобы сортировка обновлялась при смене языка
+    .sort((a, b) => sortDescending ? b.name.localeCompare(a.name) : a.name.localeCompare(b.name));
+}, [options, lang, sortDescending]);
 
 
   // Находим выбранные опции

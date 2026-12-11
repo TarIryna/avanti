@@ -1,3 +1,5 @@
+import { shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Barcodes from "@/models/barcodes";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
@@ -5,6 +7,9 @@ import { connectToDB } from "@/utils/database";
 export const dynamic = "force-dynamic";
 
 export const GET = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     await connectToDB();
 
@@ -29,6 +34,9 @@ export const GET = async (request) => {
 };
 
 export const POST = async (request) => {
+  const denial = await denyApiAccess(shopEmails);
+  if (denial) return denial;
+
   try {
     const { code, amount, shop } = await request.json();
     const productCode = String(code ?? "").trim();

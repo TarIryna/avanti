@@ -1,12 +1,15 @@
 // isDefect counts defective pairs included in q.
 export const validateDefectStock = (stock) => {
   if (!stock || typeof stock !== 'object' || Array.isArray(stock)) return 'Некоректні залишки';
-  for (const sizes of Object.values(stock)) {
+  for (const [shop, sizes] of Object.entries(stock)) {
     if (!Array.isArray(sizes)) return 'Некоректні розміри магазину';
     for (const item of sizes) {
       const q = Number(item?.q);
       const defects = item?.isDefect ?? 0;
-      if (!Number.isInteger(q) || q < 0 || !Number.isInteger(defects) || defects < 0 || defects > q) {
+      if (!Number.isInteger(q) || (q < 0 && shop !== "3")) {
+        return 'Некоректний залишок розміру';
+      }
+      if (!Number.isInteger(defects) || defects < 0 || defects > Math.max(0, q)) {
         return 'Кількість браку має бути цілим числом від 0 до залишку розміру';
       }
     }

@@ -137,6 +137,9 @@ const onArrivalSuccess = () => {
             <S.CheckButton type="button" onClick={() => showLabels({ shop, queueShop: shop })}>
               Друк цінників
             </S.CheckButton>
+            <S.CheckButton type="button" onClick={() => showLabels({ queueShop: 0 })}>
+              Цінники з бази
+            </S.CheckButton>
           </S.ButtonsConatainer>
       </S.OperationPage>
     )

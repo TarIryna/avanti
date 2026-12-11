@@ -1,7 +1,12 @@
+import { baseEmails, shopEmails } from "@/data/emails";
+import { denyApiAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
 
 export const GET = async (request) => {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+
   try {
     const { searchParams } = new URL(request.url);
     const query = searchParams.get("query");

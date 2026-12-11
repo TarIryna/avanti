@@ -1,7 +1,11 @@
+import { denyOtherUser, denyApiAccess } from "@/lib/sectionAccess";
+import { adminEmails } from "@/components/Admin/constants";
 import { connectToDB } from "@/utils/database";
 import User from "@/models/user";
 
 export const POST = async (req, { params }) => {
+  const denial = await denyApiAccess(adminEmails);
+  if (denial) return denial;
   try {
     await connectToDB();
     const { items } = await req.json();

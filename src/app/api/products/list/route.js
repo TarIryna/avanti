@@ -2,7 +2,7 @@ import { baseEmails } from "@/data/emails";
 import { getSectionAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
-import { getProductCodeMatch, getProductPairCountMatch } from "@/helpers/productRevalueMatch";
+import { getProductCodeMatch, getProductPairCountMatch, getProductYearMatch } from "@/helpers/productRevalueMatch";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +25,6 @@ export const POST = async (request) => {
       type, 
       vendor, 
       view, 
-      year, 
-      yearMinus,
-      yearPlus,
       limit = 2000, 
       page = 1 
     } = body;
@@ -66,17 +63,9 @@ export const POST = async (request) => {
     if (view && view !== "null") filterParams.view = view;
     if (material && material !== "null") filterParams.material = Number(material);
     
-    if (year && year !== "null") {
-      filterParams.year =  Number(year);
-    }
-
-    if (yearPlus && yearPlus !== "null") {
-      filterParams.year = { $gte: Number(yearPlus) };
-    }
-
-    if (yearMinus && yearMinus !== "null") {
-      filterParams.year = { $lte: Number(yearMinus) };
-    }
+    const yearMatch = getProductYearMatch(body);
+    if (!yearMatch) return Response.json({ error: "Некоректний діапазон року-сезону" }, { status: 400 });
+    Object.assign(filterParams, yearMatch);
 
   if (!filterParams.$expr && !hasCode) filterParams.totalCount = { $gt: 0 };
 

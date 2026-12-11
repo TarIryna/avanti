@@ -305,8 +305,12 @@ export const Row = styled.div`
 `
 export const ListRevalue = styled.div`
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
+
+  @media screen and (max-width: 1199px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
   @media screen and (max-width: 767px) {
     grid-template-columns: minmax(0, 1fr);
