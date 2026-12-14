@@ -13,6 +13,7 @@ import { registerDynamicModal } from "@/helpers/useDynamicModal";
 import { useAddNewOrder } from "@/helpers/useAddNewOrder";
 import { useCartStore } from "../GeneralProvider/context/CartProvider";
 import { PAYMENT_METHODS } from "@/constants/payment";
+import { Button } from "@/components/ui";
 
 
 registerDynamicModal(
@@ -194,14 +195,14 @@ const onSubmit = async (e) => {
 
   return (
     <div>
-      {!isAuth && <S.RegistrationButton onClick={() => showAuth({ mode: LOGIN })}>Авторизуйтесь або заповніть дані нижче</S.RegistrationButton>}
+      {!isAuth && <Button variant="secondary" onClick={() => showAuth({ mode: LOGIN })}>Авторизуйтесь або заповніть дані нижче</Button>}
       <FormProvider {...methods}>
         <S.Form onSubmit={handleSubmit(onSubmit)}>
           <CartClientInfo needUpdate={needUpdate} register={register} />
           <DeliveryForm register={register} />
-          <button type="submit" disabled={isProcessing}>
-            {isProcessing ? "Обробка..." : "Відправити замовлення"}
-          </button>
+          <Button type="submit" size="lg" loading={isProcessing} loadingText="Обробка...">
+            Відправити замовлення
+          </Button>
         </S.Form>
       </FormProvider>
     </div>

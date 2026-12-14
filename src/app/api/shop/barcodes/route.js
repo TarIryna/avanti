@@ -3,10 +3,12 @@ import { denyApiAccess } from "@/lib/sectionAccess";
 import Barcodes from "@/models/barcodes";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
+import { getKyivDateKey } from "@/helpers/redirectReport";
+import { kyivStartOfDay, parseDate } from "@/utils/kyivDate";
 
 export const dynamic = "force-dynamic";
 
-export const GET = async (request) => {
+const readBarcodes = async (request, prepareForPrint = false) => {
   const denial = await denyApiAccess(shopEmails);
   if (denial) return denial;
 
@@ -14,10 +16,22 @@ export const GET = async (request) => {
     await connectToDB();
 
     const shopParam = new URL(request.url).searchParams.get("shop");
-    const filter = shopParam === null ? {} : { shop: Number(shopParam) };
+    const shop = Number(shopParam);
+    if (shopParam !== null && (!Number.isSafeInteger(shop) || shop < 1)) {
+      return Response.json({ error: "Вкажіть коректний номер магазину." }, { status: 400 });
+    }
+    const filter = shopParam === null ? {} : { shop };
+    if (prepareForPrint) {
+      const today = parseDate(getKyivDateKey());
+      const tomorrow = new Date(today);
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+      const start = kyivStartOfDay(today);
+      await Barcodes.deleteMany({ ...filter, createdAt: { $lt: start } });
+      filter.createdAt = { $gte: start, $lt: kyivStartOfDay(tomorrow) };
+    }
     const barcodeRecords = await Barcodes.find(filter).lean();
     const codes = [...new Set(barcodeRecords.map(({ code }) => String(code)))];
-    const products = await Product.find({ code: { $in: codes.map(Number) } }).lean();
+    const products = await Product.find({ code: { $in: codes } }).lean();
     const productsByCode = new Map(products.map((product) => [String(product.code), product]));
 
     const labels = barcodeRecords.flatMap((record) => {
@@ -32,6 +46,9 @@ export const GET = async (request) => {
     return Response.json({ error: "Failed to fetch barcodes", message: error.message }, { status: 500 });
   }
 };
+
+export const GET = (request) => readBarcodes(request);
+export const PATCH = (request) => readBarcodes(request, true);
 
 export const POST = async (request) => {
   const denial = await denyApiAccess(shopEmails);

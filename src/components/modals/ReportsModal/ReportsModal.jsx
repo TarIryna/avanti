@@ -10,11 +10,11 @@ import { getStaffName } from '@/data/staff';
 import { spendings as spendingTypes } from '@/data/spendings';
 import { daySpendingSummary } from '@/helpers/daySpendingSummary';
 
-const ReportsModal = create(({ id, report, shop }) => {
+const ReportsModal = create(({ id, report, shop, photoReport = false, date }) => {
  const modal = useModal(id);
  const reportRef = useRef(null);
 
- const today = new Date();
+ const today = date ? new Date(`${date}T12:00:00Z`) : new Date();
  const formattedDate = today.toLocaleDateString('uk-UA', { timeZone: 'Europe/Kyiv' });
  const { workers, expenses, totalExpenses } = daySpendingSummary(report.spendings || []);
  const formatMoney = value => new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 2 }).format(Number(value) || 0);
@@ -94,7 +94,19 @@ const ReportsModal = create(({ id, report, shop }) => {
     >
       <Wrapper>
         <S.ModalContainer>
-          <Head close={() => modal.remove()}/>
+          <Head close={() => modal.remove()} title={photoReport ? "Фото-звіт" : undefined} />
+          {photoReport ? (
+            <>
+              <S.TitleBlock>
+                <S.TitleText>{formattedDate} · А{shop}</S.TitleText>
+                <strong>Усього за день · {formatMoney(totalSum)} грн</strong>
+              </S.TitleBlock>
+              <S.Operations>
+                <Operations operations={report.operations} withPhotos />
+              </S.Operations>
+            </>
+          ) : (
+          <>
           <div><PrintDayReportButton reportRef={reportRef} /></div>
           <div ref={reportRef}>
             <S.TitleBlock className="day-report-modal-header">
@@ -138,6 +150,8 @@ const ReportsModal = create(({ id, report, shop }) => {
                  <Operations operations={report.operations}/>
             </S.Operations>}
           </div>
+          </>
+          )}
         </S.ModalContainer>
       </Wrapper>
     </ReactModal>

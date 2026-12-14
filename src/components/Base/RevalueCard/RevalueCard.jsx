@@ -6,11 +6,14 @@ import { getDestinationName } from '@/data/destination'
 
 const shopIds = [1, 2, 3]
 
-const RevalueCard = ({ item, percent, price }) => {
+const RevalueCard = ({ item, percent, price, correctedFirstPrice }) => {
     const image = item.small_image ?? item.images?.[0]
     const hasFirstPrice = item.price2 > 0
     const firstPrice = hasFirstPrice ? item.price2 : item.price
-    const newPrice = percent ? getRoundPrice(firstPrice, percent) : price ? price : null
+    const newPrice = correctedFirstPrice || (percent ? getRoundPrice(firstPrice, percent) : price)
+    const showNewPrice = correctedFirstPrice
+        ? Number(newPrice) > 0 && (Number(newPrice) !== item.price || item.price2 != null)
+        : newPrice && Number(newPrice) < item.price
 
     return (
         <S.Container>
@@ -28,7 +31,7 @@ const RevalueCard = ({ item, percent, price }) => {
                 <S.Text>{item.model}</S.Text>
                 {hasFirstPrice && <S.Price>{firstPrice} грн</S.Price>}
                 <S.Price>{item.price} грн</S.Price>
-                {newPrice && newPrice < item.price && <S.NewPrice>{newPrice} грн</S.NewPrice>}
+                {showNewPrice && <S.NewPrice>{newPrice} грн</S.NewPrice>}
             </S.Info>
           </S.Details>
           <S.Stock>

@@ -13,7 +13,12 @@ export const POST = async (request) => {
   if (denial) return denial;
 
   try {
-    const { filter, percent, price } = await request.json();
+    const { filter, percent, price, correctedFirstPrice } = await request.json();
+    const isCorrection = correctedFirstPrice != null && correctedFirstPrice !== "";
+    const replacementPrice = Number(correctedFirstPrice);
+    if (isCorrection && (percent || price || !Number.isFinite(replacementPrice) || replacementPrice <= 0)) {
+      return Response.json({ error: "Вкажіть додатну першу ціну окремо від знижки." }, { status: 400 });
+    }
     const filterParams = getProductPairCountMatch(filter);
     if (!filterParams) return Response.json({ error: "Некоректна кількість пар" }, { status: 400 });
     const codeMatch = getProductCodeMatch(filter.productCode);
@@ -101,7 +106,9 @@ export const POST = async (request) => {
       
       // 2. Рассчитываем новую цену (строго или по проценту, или фиксированную)
       let newPrice = null;
-      if (percent) {
+      if (isCorrection) {
+        newPrice = replacementPrice;
+      } else if (percent) {
         newPrice = getRoundPrice(firstPrice, percent);
       } else if (price) {
         newPrice = Number(price);
@@ -110,13 +117,16 @@ export const POST = async (request) => {
       // Если цену рассчитать не удалось, пропускаем товар
       if (newPrice === null) continue;
 
-      // 3. КРИТИЧЕСКОЕ УСЛОВИЕ: переоцениваем только если новая цена МЕНЬШЕ текущей product.price
-      if (newPrice < item.price) {
+      const shouldUpdate = isCorrection
+        ? newPrice !== item.price || item.price2 != null
+        : newPrice < item.price;
+      if (shouldUpdate) {
         
         history.push({
-          firstPrice,
+          firstPrice: firstPrice ?? newPrice,
           newPrice,
           code: item.code,
+          ...(isCorrection ? { firstPriceCorrection: true } : {}),
         });
 
         labelsToInsert.push({
@@ -127,7 +137,9 @@ export const POST = async (request) => {
         productBulkOperations.push({
           updateOne: {
             filter: { _id: item._id, price: item.price, price2: item.price2 ?? null },
-            update: { $set: { price: newPrice, price2: firstPrice } }
+            update: isCorrection
+              ? { $set: { price: newPrice }, $unset: { price2: 1 } }
+              : { $set: { price: newPrice, price2: firstPrice } }
           }
         });
       }

@@ -2,6 +2,11 @@
 import { media } from "@/styles/mediaBrakepoints";
 import styled from "@emotion/styled";
 
+export const PriceForm = styled.form`
+  display: grid;
+  gap: 12px;
+`;
+
 
 export const Container = styled.div`
   display: grid;

@@ -21,6 +21,7 @@ const CustomSelect = ({
   name,
   lang = "ukr",
   sortDescending = false,
+  matchSubstring = false,
 }) => {
   // 1. Создаем внутренний стейт, который инициализируется из defaultValue или пустой структуры
   const [internalValue, setInternalValue] = useState(() => {
@@ -85,10 +86,14 @@ const normalizedOptions = useMemo(() => {
     let list = normalizedOptions;
     if (!isMulti && !isInput && selectedOptions) return list;
     if (query) {
-      list = list.filter(i => i?.name?.toLowerCase().startsWith(query.toLowerCase()));
+      const search = query.toLowerCase();
+      list = list.filter(({ name }) => {
+        const option = name.toLowerCase();
+        return matchSubstring ? option.includes(search) : option.startsWith(search);
+      });
     }
     return list;
-  }, [normalizedOptions, query, isMulti, isInput, selectedOptions]);
+  }, [normalizedOptions, query, isMulti, isInput, selectedOptions, matchSubstring]);
 
   // Синхронизация текста в инпуте
   useEffect(() => {

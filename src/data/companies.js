@@ -2426,9 +2426,10 @@ export const companies = [
    "city": "",
    "телефон": "",
    "manager": "",
-   "country_id": "",
+   "country_id": 1,
    "site": "",
-   "e-mail": ""
+   "e-mail": "",
+   "defaultVendor": 881
  },
    {
    "id": 322,

@@ -1,8 +1,9 @@
 import * as S from './styles'
 import React from 'react';
 import { getOperationName, getVendor } from '@/data';
+import ImageWrapper from "@/components/Product/ImageWrapper";
 
-const Operations = ({ operations }) => {
+const Operations = ({ operations, withPhotos = false }) => {
   if (!operations || !Array.isArray(operations) || !operations.length) {
     return <div>Нема списку операцій</div>;
   }
@@ -23,6 +24,7 @@ const Operations = ({ operations }) => {
       <S.Table className="day-report-operations">
         <thead>
           <tr>
+            {withPhotos && <th>Фото</th>}
             <th>Код товара</th>
             <th>Марка</th>
             <th>Модель</th>
@@ -33,7 +35,7 @@ const Operations = ({ operations }) => {
             </th>
             <th style={{ width: "26%" }}>Розмір</th>
             <th>Ціна продажу</th>
-            <th>Термінал</th>
+            {!withPhotos && <th>Термінал</th>}
             <th>Телефон клієнта</th>
             <th>Коментар</th>
           </tr>
@@ -56,6 +58,18 @@ const Operations = ({ operations }) => {
                 {/* Строки с товарами этой группы */}
                 {items.map((item) => (
                   <tr key={item._id}>
+                    {withPhotos && (
+                      <td>
+                        <S.OperationPhoto>
+                          <ImageWrapper
+                            src={item.image || item.product?.small_image || item.product?.images?.[0] || "/default.webp"}
+                            alt={`Товар ${item.code}`}
+                            fill
+                            sizes="72px"
+                          />
+                        </S.OperationPhoto>
+                      </td>
+                    )}
                     <td>{item.code}</td>
                     <td>{getVendor(item.product?.vendor)}</td>
                     <td>{item.product?.model}</td>
@@ -73,18 +87,18 @@ const Operations = ({ operations }) => {
                       ))}
                     </td>
                     <td>{item.salePrice}</td>
-                    <td>{item.terminal}</td>
+                    {!withPhotos && <td>{item.terminal}</td>}
                     <td style={{ whiteSpace: "nowrap" }}>{item.clientPhone || "—"}</td>
                     <td>{item.comment}</td>
                   </tr>
                 ))}
 
                 {/* Строка подведения итогов по группе */}
-                <tr style={{ fontWeight: 'bold', borderBottom: '2px solid #ccc' }}>
+                {!withPhotos && <tr style={{ fontWeight: 'bold', borderBottom: '2px solid #ccc' }}>
                   <td colSpan={5} style={{ textAlign: 'right' }}>Всього пар:</td>
                   <td>{totalQuantity}</td>
                   <td colSpan={5}></td> {/* Пустые ячейки для выравнивания */}
-                </tr>
+                </tr>}
               </React.Fragment>
             );
           })}

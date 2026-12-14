@@ -1,13 +1,62 @@
 import { InputControl } from '@/components/ui/Input/Input';
+import Button from "@/components/ui/Button/Button";
 import { media } from "@/styles/mediaBrakepoints";
 import styled from "@emotion/styled";
 import Image from "next/image";
+import { buttonColors } from "@/styles/buttonTokens";
 
 export const OperationPage = styled.section`
+    --avanti-primary-text: ${buttonColors.graphite};
+    --avanti-primary-bg: ${buttonColors.neutral};
+    --avanti-primary-hover: ${buttonColors.neutralHover};
+    --avanti-primary-active: ${buttonColors.neutralHover};
     --shop-operation-field-height: 34px;
     --shop-operation-action-height: 42px;
     --shop-operation-gap: 5px;
     --shop-operation-form-padding: 8px;
+`;
+
+export const NewProductColumns = styled.div`
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 400px));
+    justify-content: center;
+    align-items: start;
+    gap: 16px;
+
+    > * { width: 100%; min-width: 0; }
+
+    ${media.mobile} {
+        grid-template-columns: minmax(0, 1fr);
+    }
+`;
+
+export const NewProductPhotoColumn = styled.div`
+    display: grid;
+    gap: 12px;
+
+    label { display: grid; gap: 6px; min-width: 0; }
+    input { width: 100%; min-width: 0; }
+`;
+
+export const NewProductMatches = styled.aside`
+    padding: 10px;
+    border: 1px solid #dce0e5;
+    border-radius: 8px;
+    font-size: 14px;
+
+    ul {
+        max-height: 240px;
+        overflow-y: auto;
+        margin-top: 6px;
+    }
+
+    li {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        padding-block: 4px;
+        overflow-wrap: anywhere;
+    }
 `;
 
 export const NewProductPhotos = styled.ul`
@@ -212,7 +261,7 @@ export const CheckList = styled.div`
   }
 `
 
-export const CheckButton = styled.button`
+export const CheckButton = styled(Button)`
     min-height: var(--shop-operation-action-height, 50px);
     min-width: 200px;
     padding: 5px 40px;
@@ -220,8 +269,8 @@ export const CheckButton = styled.button`
     font-weight: 600;
     text-align: center;
     border-radius: 16px;
-    border: 1px solid grey;
     display: flex;
+    align-items: center;
     gap: 10px;
 
   @media screen and (max-width: 767px) {

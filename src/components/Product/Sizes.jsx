@@ -4,6 +4,7 @@ import * as S from "./styles";
 import { useEffect, useState } from "react";
 import { trackAddToCart } from "@/helpers/pixelTracker";
 import Size from "./SizeOne";
+import { Button } from "@/components/ui";
 
 const Sizes = ({ sizes, item, isShop, onSelect, info, color='black', shop, isText }) => {
   const [size, setSize] = useState(null);
@@ -79,9 +80,9 @@ const Sizes = ({ sizes, item, isShop, onSelect, info, color='black', shop, isTex
        {!!sizes?.length && sizes?.map((el) => <Size isInfo={info} sizes={sizes} product={item} item={el} size={size} sizesAll={item.sizes_all} setSize={setSize} color={color}/>)}
       </S.SizesContainer>
 
-      {!info && <S.SizesButton onClick={onButtonClick} disabled={!size && sizes.length > 1}>
+      {!info && <Button size="lg" fullWidth onClick={onButtonClick} disabled={!size && sizes.length > 1}>
         Додати в кошик
-      </S.SizesButton>}
+      </Button>}
     </S.SizesWrapper>
   );
 };

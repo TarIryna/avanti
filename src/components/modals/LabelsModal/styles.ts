@@ -1,4 +1,5 @@
 import styled from "@emotion/styled";
+import Button from "@/components/ui/Button/Button";
 import { createGlobalStyle } from "styled-components";
 
 export const PrintGlobalStyles = createGlobalStyle`
@@ -92,24 +93,18 @@ export const PrintGroupTitle = styled.h3`
   font-size: 16px;
 `;
 
-export const PrintButton = styled.button`
-  border: 1px solid #333;
+export const PrintButton = styled(Button)`
   border-radius: 8px;
-  background: #fff;
   padding: 8px 16px;
   font-weight: 600;
   cursor: pointer;
 `;
 
-export const ClearButton = styled.button`
-  border: 1px solid #a33;
+export const ClearButton = styled(Button)`
   border-radius: 8px;
-  background: #fff;
-  color: #a22;
   padding: 8px 12px;
   font-weight: 600;
   cursor: pointer;
-  &:disabled { opacity: 0.6; cursor: default; }
 `;
 
 export const Page = styled.div`

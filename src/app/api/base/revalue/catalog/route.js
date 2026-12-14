@@ -21,7 +21,7 @@ export async function GET(request) {
     await connectToDB();
     const entries = await Revalue.find({
       date: { $gte: kyivStartOfDay(date), $lt: kyivStartOfDay(nextDay) },
-    }).select("code firstPrice newPrice").sort({ date: 1, _id: 1 }).lean();
+    }).select("code firstPrice newPrice firstPriceCorrection").sort({ date: 1, _id: 1 }).lean();
 
     const latestByCode = new Map(entries.map((entry) => [entry.code, entry]));
     if (!latestByCode.size) return Response.json({ products: [] });
@@ -30,14 +30,14 @@ export async function GET(request) {
       .select("code images small_image sizesGroup sizes_all material season").lean();
     const productsByCode = new Map(products.map((product) => [product.code, product]));
 
-    const items = [...latestByCode.values()].map(({ code, firstPrice, newPrice }) => {
+    const items = [...latestByCode.values()].map(({ code, firstPrice, newPrice, firstPriceCorrection }) => {
       const product = productsByCode.get(code);
       return {
         ...product,
         code,
         images: [product?.images?.[0] || product?.small_image || "/default.webp"],
         price: newPrice,
-        price2: firstPrice > newPrice ? firstPrice : null,
+        price2: !firstPriceCorrection && firstPrice > newPrice ? firstPrice : null,
       };
     });
 

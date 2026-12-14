@@ -96,22 +96,6 @@ export const ViberWrapper = styled.div`
   gap: 10px;
 `;
 
-export const RegistrationButton = styled.button`
-  cursor: pointer;
-  width: 400px;
-  height: 44px;
-  border-radius: 14px;
-  color: black;
-  font-weight: 800;
-  ${media.mobile}{
-    width: 100%;
-    font-size: 14px;
-  }
-
-  @media screen and (max-width: 767px) {
-    height: auto; min-height: 44px; padding: 8px 12px;
-  }
-`
 
 export const List = styled.div`
   display: flex;

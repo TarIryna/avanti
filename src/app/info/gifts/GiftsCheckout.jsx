@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { InputControl } from "@/components/ui";
+import { Button, InputControl } from "@/components/ui";
 import { giftDesigns, electronicGiftNominals } from "@/lib/gifts";
 import { displayGiftDate, downloadGift, giftArtPath, giftBarcodeBars, giftLogoPath } from "./giftImage";
 import styles from "./styles.module.css";
@@ -116,7 +116,7 @@ export default function GiftsCheckout({ purchase }) {
     {purchase ? <div className={styles.result}>
       {result?.status === "paid" && <>
         <Certificate {...result} />
-        <button className={styles.primary} type="button" onClick={saveCertificate}>Завантажити сертифікат</button>
+        <Button onClick={saveCertificate}>Завантажити сертифікат</Button>
       </>}
       {!error && (!result || result.status === "pending") && <p role="status">Очікуємо підтвердження оплати від LiqPay.</p>}
       {result?.status === "failed" && <p role="status">Оплату не підтверджено.</p>}
@@ -124,7 +124,7 @@ export default function GiftsCheckout({ purchase }) {
       {result?.status === "reversed" && <p role="status">Оплату повернено. Сертифікат недійсний.</p>}
       {error && <p className={styles.error} role="alert">{error}</p>}
       {result?.status !== "paid" && (error || result?.status === "pending" || result?.status === "failed") && (
-        <button className={styles.secondary} type="button" onClick={() => setRefresh((count) => count + 1)}>Перевірити оплату</button>
+        <Button variant="secondary" onClick={() => setRefresh((count) => count + 1)}>Перевірити оплату</Button>
       )}
       <a className={styles.back} href="/info/gifts">Обрати інший сертифікат</a>
     </div> : <>
@@ -149,9 +149,9 @@ export default function GiftsCheckout({ purchase }) {
               </label>)}
             </div>
           </fieldset>
-          <button className={styles.primary} type="submit" disabled={loading}>
-            {loading ? "Відкриваємо оплату…" : `Оплатити ${electronicGiftNominals[code]} грн`}
-          </button>
+          <Button type="submit" loading={loading} loadingText="Відкриваємо оплату…">
+            { `Оплатити ${electronicGiftNominals[code]} грн` }
+          </Button>
           {error && <p className={styles.error} role="alert">{error}</p>}
         </form>
       </div>

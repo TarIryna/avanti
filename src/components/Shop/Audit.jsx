@@ -4,6 +4,7 @@ import { useParams } from 'next/navigation'; // Добавили хук для �
 import * as S from './styles';
 import toast from 'react-hot-toast';
 import HeadButtons from './HeadButtons';
+import { Button } from "@/components/ui";
 
 const AuditPage = () => {
   const params = useParams();
@@ -166,14 +167,14 @@ const AuditPage = () => {
 
           <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h4>Відскановано унікальних позицій: {Object.keys(scannedItems).length}</h4>
-            <button 
+            <Button
               type="button" 
               onClick={handleSendToDatabase}
-              disabled={isSending}
-              style={{ padding: '10px 20px', background: '#3182ce', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+              loading={isSending}
+              loadingText="Збереження..."
             >
-              {isSending ? "Збереження..." : "Зафіксувати полицю в БД"}
-            </button>
+              Зафіксувати полицю в БД
+            </Button>
           </div>
 
           <ul style={{ marginTop: '15px', maxHeight: '300px', overflowY: 'auto' }}>

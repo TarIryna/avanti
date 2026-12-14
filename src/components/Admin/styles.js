@@ -1,4 +1,5 @@
 import FieldInput, { InputControl } from '@/components/ui/Input/Input';
+import UiButton from "@/components/ui/Button/Button";
 import styled from "@emotion/styled";
 import { statusColors } from "../Profile/Orders/components/styles";
 
@@ -108,11 +109,10 @@ export const Form = styled.form`
   }
 `
 
-export const Button = styled.button`
+export const Button = styled(UiButton)`
     width: 100%;
     min-height: 44px;
     padding: 4px 8px;
-    border: 0.5px solid grey;
     border-radius: 10px;
 `
 

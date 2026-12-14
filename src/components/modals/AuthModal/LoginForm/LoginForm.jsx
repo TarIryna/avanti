@@ -2,6 +2,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import React, { useState } from "react";
 import { signIn } from "next-auth/react";
 import Input from "@/components/ui/Input/Input";
+import { Button } from "@/components/ui";
 import * as S from "./styles";
 import { registerDynamicModal } from "@/helpers/useDynamicModal";
 import { useModal } from "@ebay/nice-modal-react/lib/esm";
@@ -67,10 +68,10 @@ const LoginForm = () => {
           enterKeyHint="done"
           type="password"
         />
-        <S.ForgotPassButton onClick={() => showForgotPassword()} type="button">
+        <Button variant="ghost" size="sm" onClick={() => showForgotPassword()}>
           Забули пароль?
-        </S.ForgotPassButton>
-        <S.SubmitButton type="submit">OK</S.SubmitButton>
+        </Button>
+        <Button type="submit" fullWidth loading={isProcessing}>OK</Button>
       </S.Form>
     </FormProvider>
   );

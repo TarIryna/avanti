@@ -4,8 +4,7 @@ import React, { useEffect, useState } from "react";
 import ReactModal from "../ReactModal";
 import Head from "../components/Head/Head";
 import { FormProvider, useForm } from "react-hook-form";
-import { Input } from "@/components/ui";
-import { Button } from "@mui/material";
+import { Button, Input } from "@/components/ui";
 import { Wrapper, Content } from "../styles";
 import * as S from "./styles";
 import toast from "react-hot-toast";
@@ -82,19 +81,19 @@ const ClientsModal = create(({ id, shop, client }) => {
           <Head close={remove} title={editing ? "Дані клієнта" : "Новий клієнт"} />
           <Content>
             <S.ModeSwitch>
-              <Button variant={!editing ? "contained" : "outlined"} onClick={() => changeMode("create")}>Створити</Button>
-              <Button variant={editing ? "contained" : "outlined"} onClick={() => changeMode("edit")}>Редагувати</Button>
+              <Button type="button" variant={!editing ? "primary" : "secondary"} onClick={() => changeMode("create")}>Створити</Button>
+              <Button type="button" variant={editing ? "primary" : "secondary"} onClick={() => changeMode("edit")}>Редагувати</Button>
             </S.ModeSwitch>
             {editing && !selectedClient && (
               <>
                 <S.SearchForm onSubmit={searchClients}>
                   <Input value={search} onValueChange={(event) => setSearch(event.target.value)} label="Телефон або прізвище" placeholder="Введіть телефон або прізвище" isBorder />
-                  <Button type="submit" variant="contained">Знайти</Button>
+                  <Button type="submit" variant="primary">Знайти</Button>
                 </S.SearchForm>
                 {results.length > 0 && (
                   <S.Results>
                     {results.map((item) => (
-                      <Button key={item._id} onClick={() => { setSelectedClient(item); setResults([]); }}>
+                      <Button type="button" variant="ghost" fullWidth key={item._id} onClick={() => { setSelectedClient(item); setResults([]); }}>
                         {`${item.surname || ""} ${item.name || ""} — ${item.phone}`}
                       </Button>
                     ))}
@@ -108,7 +107,7 @@ const ClientsModal = create(({ id, shop, client }) => {
                 <Input name="surname" label="Прізвище" placeholder="Прізвище" isBorder rules={{ required: "Вкажіть прізвище" }} />
                 <Input name="name" label="Ім'я" placeholder="Ім'я" isBorder rules={{ required: "Вкажіть ім'я" }} />
                 <Input name="phone" label="Телефон" placeholder="Телефон" type="tel" isBorder rules={{ required: "Вкажіть телефон" }} />
-                <Button type="submit" disabled={isSubmitting}>{editing ? "Зберегти" : "Створити"}</Button>
+                <Button type="submit" loading={isSubmitting}>{editing ? "Зберегти" : "Створити"}</Button>
               </S.Form>
             </FormProvider>
             )}

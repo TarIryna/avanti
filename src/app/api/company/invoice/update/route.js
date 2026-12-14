@@ -2,6 +2,7 @@ import { denyApiAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Invoice from "@/models/invoice";
+import { sumInvoicePairs } from "@/helpers/invoiceQuantity";
 import Product from "@/models/product"; // Если нужно обновлять что-то в продуктах
 import { baseEmails } from "@/data/emails";
 import { getSectionAccess } from "@/lib/sectionAccess";
@@ -37,7 +38,7 @@ export async function PUT(req) {
 
     // 2. Получаем данные из тела запроса
     const body = await req.json();
-    const { invoiceId, items, total, totalQuantity, totalUSD, rate, date, comment } = body;
+    const { invoiceId, items, total, totalUSD, rate, date, comment } = body;
     console.log('id', invoiceId)
 
     // Валидация: проверяем наличие ID накладной и массива товаров
@@ -63,7 +64,7 @@ export async function PUT(req) {
         $set: {
           items: items, // Полностью перезаписываем массив товаров новыми данными (включая измененные цены, количество и новые позиции)
           total: Number(total ?? 0),
-          totalQuantity: Number(totalQuantity ?? 0),
+          totalQuantity: sumInvoicePairs(items),
           totalUSD: Number(totalUSD ?? 0),
           rate: Number(rate ?? 1),
           ...(date ? { date: new Date(date) } : {}),

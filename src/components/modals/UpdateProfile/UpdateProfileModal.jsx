@@ -5,8 +5,7 @@ import ReactModal from "../ReactModal";
 import { LOGIN, MODALS } from "@/constants/constants";
 import Head from "../components/Head/Head";
 import { useForm, FormProvider, Controller } from "react-hook-form";
-import { Input } from "@/components/ui";
-import { Button } from "@mui/material";
+import { Button, Input } from "@/components/ui";
 import { Wrapper, Container, Content } from "../styles";
 import { toast } from "react-hot-toast";
 import { useUpdateUser } from "@/fetchActions/user/useUpdateUser";
@@ -150,7 +149,7 @@ const updateProfile = (formData) => {
                 />
               )}
             />
-                <Button type="submit">Оновити</Button>
+                <Button type="submit" variant="primary">Оновити</Button>
               </S.Form>
             </FormProvider>
           </Content>

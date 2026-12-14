@@ -6,6 +6,7 @@ import Sizes from "./Sizes";
 import * as S from './styles'
 import Image from "next/image";
 import toast from "react-hot-toast";
+import { sumInvoiceSizes } from "@/helpers/invoiceQuantity";
 
 
 const InvoiceProduct = ({ product, addToInvoice, setProduct, isOrder }) => {
@@ -31,7 +32,7 @@ const InvoiceProduct = ({ product, addToInvoice, setProduct, isOrder }) => {
     // Автоматический подсчет общего количества при изменении размеров
     useEffect(() => {
         if (!sizes) return;
-        const totalQuantity = sizes.reduce((sum, el) => sum + (el?.q ? Number(el.q) : 0), 0);
+        const totalQuantity = sumInvoiceSizes(sizes);
         setQuantity(totalQuantity);
     }, [sizes]);
 
@@ -97,7 +98,7 @@ const InvoiceProduct = ({ product, addToInvoice, setProduct, isOrder }) => {
                         label="Кількість"
                         className="invoice"
                         isBorder
-                        onValueChange={(e) => setQuantity(e.target.value)}
+                        onValueChange={(e) => setQuantity(e.target.value === "" ? "" : Number(e.target.value))}
                     />
                 }
                 <Input

@@ -1,3 +1,4 @@
+import { sumInvoicePairs } from "@/helpers/invoiceQuantity";
 import { create, useModal } from "@ebay/nice-modal-react";
 import React, { useEffect, useRef, useState } from "react";
 import { Wrapper } from "../styles";
@@ -12,6 +13,7 @@ import InvoiceProduct from "../InvoiceModal/Product";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import InvoiceList from "../InvoiceModal/InvoiceList";
 import { hasInvalidHryvniaRate } from "@/helpers/companyBalance";
+import InvoicePricesModal from "./InvoicePricesModal";
 
 const InvoiceModal = create(({ item, id }) => {
   const { remove } = useModal(id);
@@ -28,12 +30,13 @@ const InvoiceModal = create(({ item, id }) => {
   const [comment, setComment] = useState(item.comment || "");
   const requestInProgress = useRef(false);
   const [pendingAction, setPendingAction] = useState(null);
+  const [pricingOpen, setPricingOpen] = useState(false);
   const [list, setList] = useState([])
   const [selectedProductId, setSelectedProductId] = useState(""); 
   const [product, setProductState] = useState(null);
 
   // Вычисляем общую сумму и количество на лету на основе измененных инпутов
-  const currentTotalQuantity = invoiceItems.reduce((acc, current) => acc + Number(current.quantity || 0), 0);
+  const currentTotalQuantity = sumInvoicePairs(invoiceItems);
   const currentTotalSum = invoiceItems.reduce((acc, current) => acc + (Number(current.price || 0) * Number(current.quantity || 0)), 0);
   const rate = isUsd ? 1 : Number(rateValue);
   const hasRate = Number.isFinite(rate) && rate > 0 && !hasInvalidHryvniaRate(item.currency, rate);
@@ -251,6 +254,7 @@ const updateInvoiceMutation = useMutation({
               )}
                <Select
                   options={list} 
+                  matchSubstring
                   onFocus={() => getList()}
                   label="Товари"
                   placeholder="Оберіть товар"
@@ -262,6 +266,9 @@ const updateInvoiceMutation = useMutation({
                {product && <InvoiceProduct product={product} addToInvoice={addItemToInvoice} setProduct={handleUpdateProduct}/>}
 
               <S.ButtonsWrapper>
+                <Button type="button" variant="secondary" onClick={() => setPricingOpen(true)} disabled={Boolean(pendingAction) || !item.items?.length}>
+                  Проставити ціни
+                </Button>
                 <Button type="button" onClick={handleDelete} disabled={Boolean(pendingAction)}>
                   {pendingAction === "delete" ? "Видалення…" : "Видалити накладну"}
                 </Button>
@@ -275,6 +282,14 @@ const updateInvoiceMutation = useMutation({
           </S.Content>
         </S.Container>
       </Wrapper>
+      {pricingOpen && (
+        <InvoicePricesModal
+          invoiceId={item._id}
+          currentRate={queryClient.getQueryData(["rate"])?.find((entry) => Number(entry.currency) === 2)?.rate}
+          onClose={() => setPricingOpen(false)}
+          onApplied={() => queryClient.invalidateQueries({ queryKey: ["company", item.company] })}
+        />
+      )}
     </ReactModal>
   );
 });

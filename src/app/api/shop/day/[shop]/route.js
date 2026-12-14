@@ -34,8 +34,6 @@ export const GET = async (request, { params }) => {
   try {
     await connectToDB();
 
-    const { total } = await getShopStockByPrice(shop);
-
     const operations = await Operation.find({
       shop,
       createdAt: {
@@ -46,6 +44,9 @@ export const GET = async (request, { params }) => {
     .populate("product", publicProductProjection)
     .sort({ createdAt: -1 });
 
+    if (searchParams.get("view") === "photo") return Response.json({ shop, operations });
+
+    const { total } = await getShopStockByPrice(shop);
     const spendings = await Spending.find({
        shop,
        createdAt: {

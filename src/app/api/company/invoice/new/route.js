@@ -3,6 +3,7 @@ import { denyApiAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
 import Invoice from "@/models/invoice";
+import { sumInvoicePairs } from "@/helpers/invoiceQuantity";
 // import Product from "@/models/product";
 
 // ========================
@@ -23,6 +24,7 @@ export async function POST(req) {
     }
     submissionId = id;
     if (submissionId) body._id = submissionId;
+    if (Array.isArray(body.items)) body.totalQuantity = sumInvoicePairs(body.items);
 
     // Создаем накладную
     const invoice = await Invoice.create(body);

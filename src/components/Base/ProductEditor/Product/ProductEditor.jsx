@@ -16,6 +16,7 @@ const ProductEditorPage = () => {
   const [list, setList ] = useState([]);
   const [image, setImage] = useState("");
   const [product, setProduct] = useState(null);
+  const [deletingProduct, setDeletingProduct] = useState(false);
 
   const defaultYear = getDefaultYear();
 
@@ -27,6 +28,28 @@ const ProductEditorPage = () => {
     watch,
     reset,
   } = methods;
+
+  const deleteProduct = async () => {
+    const code = product?.code;
+    if (!code || deletingProduct || !window.confirm(`Видалити товар ${code} та його фото з Cloudinary? Цю дію не можна скасувати.`)) return;
+
+    setDeletingProduct(true);
+    try {
+      const response = await fetch(`/api/product/${encodeURIComponent(code)}/delete`, { method: "DELETE" });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Не вдалося видалити товар.");
+
+      setProduct(null);
+      setImage("");
+      setList((previous) => previous.filter((item) => String(item.code) !== String(code)));
+      setForm({});
+      toast.success(result.sharedPhotos ? "Товар видалено. Спільні фото збережено." : "Товар видалено.");
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setDeletingProduct(false);
+    }
+  };
 
   const setForm = (product) => {
    reset({
@@ -92,15 +115,20 @@ const onChangeCode = async (e) => {
 const onChangeModel = async (e) => {
   if (e.key !== "Enter") return;
   e.preventDefault();
-  const model = watch("modelQuery");
+  const model = watch("modelQuery")?.trim();
+  setList([]);
+  if (!model) return;
 
   try {
-    const params = { gender: "all", limit: 50, page: 1, query: model };
-    const queryString = new URLSearchParams(params).toString();
-    const res = await fetch(`/api/products/filter?${queryString}`);
+    const params = new URLSearchParams({ field: "model", scope: "base", query: model });
+    const res = await fetch(`/api/shop/products/search?${params}`);
     const result = await res.json();
-    if (!result){
-      toast.error("Товар не знайдено!")
+    if (!res.ok) {
+      toast.error("Не вдалося знайти товари за моделлю.");
+      return;
+    }
+    if (!result.products?.length) {
+      toast.error("Товар не знайдено!");
       return;
     }
     setList(result.products);
@@ -600,7 +628,12 @@ const onSetProductFromList = (product) => {
 </Row>
 </Flex>
   <S.ButtonsWrapper>
-          <Button type="submit" width="200">Изменить товар</Button>
+          <Button type="submit" width="200" disabled={deletingProduct}>Изменить товар</Button>
+          {product && (
+            <Button type="button" variant="danger" loading={deletingProduct} onClick={deleteProduct}>
+              Видалити товар
+            </Button>
+          )}
 
           <S.MediaCopy>
             <Input
@@ -622,13 +655,15 @@ const onSetProductFromList = (product) => {
 
         </S.Form>
       </FormProvider>
-      <S.Column>
-      {image && <S.ImageWrapper>
-        <Image src={image} alt="image" fill/>
-      </S.ImageWrapper>}
-      {product && <SizesEditor product={product} key={product.code}/>}
-      </S.Column>
+      {image && (
+        <S.Column>
+          <S.ImageWrapper>
+            <Image src={image} alt="image" fill />
+          </S.ImageWrapper>
+        </S.Column>
+      )}
       </Flex>
+      {product && <SizesEditor product={product} key={product.code} />}
     </section>
   );
 };

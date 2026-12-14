@@ -3,8 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import ReactModal from "../ReactModal";
 import Head from "../components/Head/Head";
 import { useForm, FormProvider, Controller } from "react-hook-form";
-import { Input, Select } from "@/components/ui";
-import { Button } from "@mui/material";
+import { Button, Input, Select } from "@/components/ui";
 import { Wrapper, Container, Content } from "../styles";
 import * as S from "./styles";
 import { getRate, lastSeasonValue, years } from "@/data";
@@ -294,7 +293,7 @@ const deletePaymentMutation = useMutation({
                   label='Комментарий'
                 />
         
-                <Button type="submit" disabled={updatePaymentMutation.isPending || deletePaymentMutation.isPending}>Сохранить</Button>
+                <Button type="submit" variant="primary" disabled={updatePaymentMutation.isPending || deletePaymentMutation.isPending}>Сохранить</Button>
                 <Button
                   type="button"
                   color="error"

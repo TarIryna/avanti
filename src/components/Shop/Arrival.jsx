@@ -12,6 +12,7 @@ import HeadButtons from './HeadButtons';
 import { MODALS, OPERATION_TYPE } from '@/constants/constants';
 import { useModal } from '@ebay/nice-modal-react';
 import { registerDynamicModal } from '@/helpers/useDynamicModal';
+import toast from "react-hot-toast";
 
 registerDynamicModal(MODALS.LABELS_MODAL, import('@/components/modals/LabelsModal/LabelsModal'));
 registerDynamicModal(MODALS.BARCODES_MODAL, import('@/components/modals/BarcodesModal/BarcodesModal'));
@@ -23,6 +24,7 @@ const ArrivalPage = () => {
    const [product, setProduct] = useState(null)
    const [list, setList] = useState([])
    const [addBarcodes, setAddBarcodes] = useState(false)
+   const [queuingBarcodes, setQueuingBarcodes] = useState(false);
    const { show: showLabels } = useModal(MODALS.LABELS_MODAL);
    const { show: showBarcodes } = useModal(MODALS.BARCODES_MODAL);
 
@@ -72,6 +74,25 @@ const onArrivalSuccess = () => {
   setValue("comment", "");
   setFocus("code");
 }
+
+const queueTodayArrivals = async () => {
+  setQueuingBarcodes(true);
+  try {
+    const response = await fetch("/api/shop/barcodes/arrival", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ shop }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Не вдалося додати прихід у штрихкоди.");
+    if (result.added) toast.success(`Додано штрихкодів: ${result.added}`);
+    else toast(result.arrivals ? "Увесь сьогоднішній прихід уже в черзі." : "Сьогодні ще немає приходу.");
+  } catch (error) {
+    toast.error(error.message);
+  } finally {
+    setQueuingBarcodes(false);
+  }
+};
 
     return (
       <S.OperationPage className="container page">
@@ -131,6 +152,9 @@ const onArrivalSuccess = () => {
           </FormProvider>
           {!!product && <ShopCard item={product} setProduct={onSetProductFromList} onSuccess={onArrivalSuccess} wide shop={shop} type={OPERATION_TYPE.ARRIVAL} addBarcodes={addBarcodes} comment={watch("comment")}/>}
           <S.ButtonsConatainer>
+            <S.CheckButton type="button" loading={queuingBarcodes} onClick={queueTodayArrivals}>
+              Додати прихід у штрихкоди
+            </S.CheckButton>
             <S.CheckButton type="button" onClick={() => showBarcodes({ shop })}>
               Друк штрихкодів
             </S.CheckButton>

@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import { media } from "@/styles/mediaBrakepoints";
+import { buttonColors } from "@/styles/buttonTokens";
 
 export const Wrapper = styled.div`
   display: flex;
@@ -61,7 +62,7 @@ export const Text = styled.div`
 `
 
 export const QuantityButton = styled.div`
-  border: 0.5px solid grey;
+  border: 0.5px solid ${buttonColors.focus};
   border-radius: 10px;
   margin: 0 5px;
   width: 14px;

@@ -114,6 +114,9 @@ importers:
         specifier: ^0.3.4
         version: 0.3.4
     devDependencies:
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
       styled-components:
         specifier: ^5.3.11
         version: 5.3.11(@babel/core@7.29.7)(react-dom@18.2.0(react@18.2.0))(react-is@19.3.0)(react@18.2.0)

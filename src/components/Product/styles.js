@@ -57,6 +57,10 @@ export const SizesWrapper = styled.div`
   justify-content: center;
   flex-direction: column;
   position: relative;
+
+  > button {
+    margin-top: 10px;
+  }
 `;
 
 export const ProductSizes = styled.p`
@@ -134,15 +138,6 @@ export const OneSize = styled(SizesBlock)`
   border-right: 1px solid grey;
 `
 
-export const SizesButton = styled.button`
-  border-radius: 8px;
-  border: 0.5px grey solid;
-  padding: 2px 10px;
-  margin: 10px auto 0;
-  width: 220px;
-  background: rgb(33, 32, 32);
-  color: white;
-`;
 
 export const DescriptionTitle = styled.span`
   font-size: 18px;

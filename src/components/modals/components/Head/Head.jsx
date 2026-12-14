@@ -6,8 +6,8 @@ const Head = ({ close, title, isSmall }) => {
   return (
     <S.TitleWrapper>
       {title && <S.Title isSmall={isSmall}>{title}</S.Title>}
-      <S.Icon onClick={close}>
-        <Image src={CloseIcon} alt="close" width="20" height="20" />
+      <S.Icon variant="ghost" size="xs" iconOnly aria-label="Закрити" onClick={close}>
+        <Image src={CloseIcon} alt="" width={20} height={20} />
       </S.Icon>
     </S.TitleWrapper>
   );

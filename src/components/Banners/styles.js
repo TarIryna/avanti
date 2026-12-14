@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import Link from "next/link";
+import { buttonColors } from "@/styles/buttonTokens";
 
 export const BannersWrapper = styled.nav`
   display: grid;
@@ -20,7 +21,7 @@ export const BannerCard = styled(Link)`
   border-radius: 14px;
 
   &:focus-visible {
-    outline: 2px solid #365d96;
+    outline: 2px solid ${buttonColors.focus};
     outline-offset: 3px;
   }
 

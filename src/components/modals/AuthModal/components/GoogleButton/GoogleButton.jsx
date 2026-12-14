@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { signIn } from "next-auth/react";
 import GoogleIcon from "@/assets/icons/google.svg";
-import { GoogleBtn } from "./styles";
+import { Button } from "@/components/ui";
 import { useRouter } from "next/navigation";
 
 const GoogleButton = ({ mode }) => {
@@ -18,10 +18,14 @@ const GoogleButton = ({ mode }) => {
   };
 
   return (
-    <GoogleBtn onClick={onGoogleLogin}>
-      <p>{`${text} через аккаунт`}</p>
-      <Image src={GoogleIcon} alt="google login" width="100" height="30" />
-    </GoogleBtn>
+    <Button
+      variant="secondary"
+      fullWidth
+      endIcon={<Image src={GoogleIcon} alt="" width={100} height={30} />}
+      onClick={onGoogleLogin}
+    >
+      {`${text} через аккаунт Google`}
+    </Button>
   );
 };
 

@@ -326,9 +326,6 @@ export const POST = async (request) => {
           //---4. Для прихода добавляем ценник. Штрихкоды печатаются отдельно.
           if (isArrival) {
             await Label.create([{ code: item.code, shop: Number(shop) || 0 }], { session });
-            if (addBarcodes) {
-              await Barcodes.create([{ code: item.code, amount: currentQuantity, shop: Number(shop) }], { session });
-            }
           }
 
           //---5 Сортировка всех массивов для идеального порядка в базе данных
@@ -407,7 +404,15 @@ export const POST = async (request) => {
         if (isArrival) await checkArrivalTransfers(session);
         const operations = [];
         for (const item of items) operations.push(await processItem(item, session));
-        await Operation.insertMany(operations, { session });
+        const saved = await Operation.insertMany(operations, { session });
+        if (isArrival && addBarcodes) {
+          await Barcodes.insertMany(saved.map((operation, index) => ({
+            _id: operation._id,
+            code: items[index].code,
+            amount: operation.quantity,
+            shop: operation.shop,
+          })), { session });
+        }
       });
     } else {
       const operations = await Promise.all(items.map((item) => processItem(item)));

@@ -198,7 +198,7 @@ const methods = useForm({
             ref={recaptchaRef}
           />
         )}
-        <Button>Зареєструватись</Button>
+        <Button type="submit" fullWidth loading={isProcessing}>Зареєструватись</Button>
       </S.Form>
     </FormProvider>
   );

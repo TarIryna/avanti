@@ -160,28 +160,6 @@
   border-radius: 2px;
 }
 
-.primary, .secondary {
-  min-height: 46px;
-  padding: 12px 18px;
-  border: 1px solid var(--accent);
-  border-radius: 5px;
-  color: white;
-  background: var(--accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.secondary {
-  background: white;
-  color: var(--accent);
-}
-
-.primary:disabled {
-  opacity: .7;
-  cursor: wait;
-}
-
 .note, .result {
   margin-inline: auto;
   text-align: center;

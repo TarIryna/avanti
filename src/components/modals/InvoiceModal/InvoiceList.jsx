@@ -1,5 +1,6 @@
 import * as S from "./styles";
 import ListItem from "./ListItem";
+import { sumInvoiceSizes } from "@/helpers/invoiceQuantity";
 
 const InvoiceList = ({ items, setItems }) => {
   const deleteItem = (id) => {
@@ -11,7 +12,7 @@ const InvoiceList = ({ items, setItems }) => {
   const updateItems = (updatedSizes, code, price) => {
     const newItem = items.find((i) => i.productCode === code);
     if (newItem) {
-      const quantity = updatedSizes.reduce((sum, el) => sum + (el.q || 0), 0);
+      const quantity = sumInvoiceSizes(updatedSizes);
       newItem.sizes = updatedSizes;
       newItem.quantity = quantity;
       newItem.price = price;

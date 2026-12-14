@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { accessoires } from '@/data/accesoires';
 import toast from 'react-hot-toast';
 import { companies } from '@/data/companies';
+import { getVendor } from '@/data/getData';
 
 const yearOptions = [...years].sort((a, b) => b.name.localeCompare(a.name, "uk", { numeric: true }));
 
@@ -15,6 +16,7 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
   const initialCompany = companies.find(({ id }) => id === Number(initialCompanyId));
   const [photos, setPhotos] = useState([]);
   const [previews, setPreviews] = useState([]);
+  const [duplicateResult, setDuplicateResult] = useState(null);
   const methods = useForm({
     defaultValues: {
       code: "",
@@ -49,11 +51,41 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
   const season = watch('season');
   const year = watch('year');
   const vendor = watch('vendor');
+  const company = watch('company');
+  const model = watch('model')?.trim() ?? "";
   const materialTop = watch('material_top');
   const type = watch('type');
   const category = watch('rozetka_id'); 
 
   const isVisibleAccessoires = useMemo(() => type === 9, [type])
+  const duplicateQuery = company && year && model.length >= 4
+    ? new URLSearchParams({ field: "model", scope: "duplicates", company, year, query: model }).toString()
+    : "";
+  const duplicateMatches = duplicateResult?.query === duplicateQuery ? duplicateResult.products : [];
+
+  useEffect(() => {
+    if (!duplicateQuery) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`/api/shop/products/search?${duplicateQuery}`, {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Duplicate check failed");
+        const { products } = await response.json();
+        if (!controller.signal.aborted) setDuplicateResult({ query: duplicateQuery, products });
+      } catch {
+        if (!controller.signal.aborted) {
+          setDuplicateResult({ query: duplicateQuery, products: [], failed: true });
+        }
+      }
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [duplicateQuery]);
 
   useEffect(() => {
     const urls = photos.map((photo) => URL.createObjectURL(photo));
@@ -180,7 +212,7 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
       <S.Title>НОВИЙ ТОВАР</S.Title>
       <FormProvider {...methods}>
         <S.Form autoComplete="off" onSubmit={handleSubmit(onSubmit)}>
-          <S.Flex>
+          <S.NewProductColumns>
             <S.Row>
         <Controller
             control={control}
@@ -277,6 +309,7 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
                 value={field.value} 
                 onChange={(value) => {
                   field.onChange(value);
+                  if (initialCompany) return;
                   const companyId = getVendorCompany(value);
                   if (companyId) setValue("company", companyId, { shouldValidate: true });
                 }}
@@ -551,7 +584,24 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
     
     
 </S.Row>
-</S.Flex>
+        <S.NewProductPhotoColumn>
+          {duplicateMatches.length > 0 && (
+            <S.NewProductMatches aria-label="Можливі дублікати" aria-live="polite">
+              <strong>Можливі дублікати · {duplicateMatches.length}</strong>
+              <ul>
+                {duplicateMatches.map((product) => (
+                  <li key={product._id ?? product.code}>
+                    <strong>{product.code}</strong>
+                    <span>{getVendor(Number(product.vendor)) || "—"}</span>
+                    <span>{product.model}</span>
+                  </li>
+                ))}
+              </ul>
+            </S.NewProductMatches>
+          )}
+          {duplicateResult?.query === duplicateQuery && duplicateResult.failed && (
+            <p role="status">Не вдалося перевірити дублікати.</p>
+          )}
           <label>
             Фото товару
             <InputControl
@@ -583,6 +633,8 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
               ))}
             </S.NewProductPhotos>
           )}
+        </S.NewProductPhotoColumn>
+      </S.NewProductColumns>
           <button type="submit" tabIndex={22} disabled={isSubmitting}>
             {isSubmitting ? "Збереження…" : "Создать товар"}
           </button>

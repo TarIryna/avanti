@@ -3,6 +3,7 @@ import styled from "@emotion/styled";
 
 export const SizesWrapper = styled.div`
   min-width: 0;
+  margin-top: 24px;
   display: flex;
   flex-direction: column;
   position: relative;

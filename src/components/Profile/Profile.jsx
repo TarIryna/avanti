@@ -24,7 +24,7 @@ const Profile = () => {
         <S.Item href="/profile/info">Мої дані</S.Item>
         <S.Item href="/profile/orders">Мої замовлення</S.Item>
         {/* <S.Item href="/profile/returns">Мої Повернення</S.Item> */}
-        <Button onClick={onSignOut}>Вийти з аккаунту</Button>
+        <Button variant="secondary" onClick={onSignOut}>Вийти з аккаунту</Button>
       </S.List>
     </S.Wrapper>
   );

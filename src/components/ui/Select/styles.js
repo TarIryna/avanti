@@ -3,6 +3,7 @@ import { styles } from "@/data";
 import { media } from "@/styles/mediaBrakepoints";
 import { css } from "@emotion/react";
 import styled from "@emotion/styled";
+import { buttonColors } from "@/styles/buttonTokens";
 
 export const SelectContainer = styled.div`
   font-weight: 400;
@@ -36,8 +37,8 @@ export const Input = styled(InputControl)`
   /* visibility: ${({ isVisible }) => (isVisible ? "visible" : "hidden")}; */
   &:focus {
     outline: none;
-    border-color: #365d96;
-    box-shadow: 0 0 0 2px #365d9626;
+    border-color: ${buttonColors.focus};
+    box-shadow: 0 0 0 2px ${buttonColors.focus}26;
   }
     ${media.mobile}{
       ${({isOpenList}) => ( isOpenList ? 'border-radius: 12px 12px 0 0;' : 'border-radius: 12px;')}
@@ -93,7 +94,7 @@ export const Option = styled.div`
   gap: 5px;
 
   @media (hover: hover) {
-    &:hover { background-color: #f0f3f8; }
+    &:hover { background-color: ${buttonColors.softHover}; }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -116,10 +117,12 @@ export const SelectButton = styled.button`
   transform: translate3d(0, -50%, 0);
   z-index: 1;
    ${({isOpenList}) => ( isOpenList ? 'border-radius: 16px 16px 0 0;' : 'border-radius: 16px;')}
-  border: 1px solid grey;
+  border: 1px solid ${buttonColors.neutralHover};
+  color: ${buttonColors.graphite};
+  background-color: ${buttonColors.neutral};
 
   &:focus-visible {
-    outline: 2px solid #365d96;
+    outline: 2px solid ${buttonColors.focus};
     outline-offset: 1px;
   }
 

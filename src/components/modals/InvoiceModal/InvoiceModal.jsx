@@ -1,3 +1,4 @@
+import { sumInvoicePairs } from "@/helpers/invoiceQuantity";
 import { create, useModal } from "@ebay/nice-modal-react";
 import React, { useEffect, useRef, useState } from "react";
 import ReactModal from "../ReactModal";
@@ -152,7 +153,7 @@ const onSubmit = async (data) => {
    data.total = items.reduce((sum, item) => sum + item.total, 0);
    data.totalUSD = Number((data.total / rateValue).toFixed(2));
    data.date = date
-   data.totalQuantity = items.reduce((sum, item) => sum + item.quantity, 0);
+   data.totalQuantity = sumInvoicePairs(items);
    
     submitting.current = true;
     try {
@@ -294,6 +295,7 @@ const addItemToInvoice = ({quantity, sizes, price, id}) => {
 
                 <Select
                   options={list} 
+                  matchSubstring
                   label="Товари"
                   placeholder="Оберіть товар"
                   isInput={true}

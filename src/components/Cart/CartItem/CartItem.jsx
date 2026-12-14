@@ -5,6 +5,7 @@ import * as S from "./styles";
 import { useCartStore } from "@/components/GeneralProvider/context/CartProvider";
 import { useState } from "react";
 import { toast } from "react-hot-toast";
+import { Button } from "@/components/ui";
 
 const CartItem = ({ data, status }) => {
   const itemId = data?._id ?? data?.id ?? data?.product;
@@ -59,14 +60,9 @@ const CartItem = ({ data, status }) => {
             {/* <S.Text isBold>Акційна ціна: {data.price} грн.</S.Text> */}
 
             {(status === "new" || status === "progress") && (
-              <Image
-                className="pointer"
-                src={IconDelete.src}
-                width={24}
-                height={24}
-                onClick={deleteItem}
-                alt="delete"
-              />
+              <Button variant="danger" size="sm" iconOnly aria-label="Видалити товар" onClick={deleteItem}>
+                <Image src={IconDelete.src} width={18} height={18} alt="" style={{ filter: "brightness(0) invert(1)" }} />
+              </Button>
             )}
           </S.Content>
         </S.Wrapper>

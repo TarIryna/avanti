@@ -7,9 +7,7 @@ const ButtonProductView = () => {
     const pathname = usePathname();
     const parentPath = pathname.substring(0, pathname.lastIndexOf('/')) || '/';
     return (
-        <Button>
-            <Link href={`${parentPath}/product/view`}>Товар перегляд</Link>
-        </Button>
+        <Button as={Link} href={`${parentPath}/product/view`}>Товар перегляд</Button>
     )
 }
 

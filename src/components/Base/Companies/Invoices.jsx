@@ -6,6 +6,7 @@ import { getYearById } from '@/data'
 import { registerDynamicModal } from '@/helpers/useDynamicModal';
 import { MODALS } from '@/constants/constants';
 import { useModal } from '@ebay/nice-modal-react';
+import { sumInvoicePairs } from "@/helpers/invoiceQuantity";
 
 registerDynamicModal(
   MODALS.INVOICE_DETAILS,
@@ -49,7 +50,7 @@ const Invoices = ({invoices}) => {
            <td>{`${item.total?.toFixed(2)} ${getCurrencySymbol(item.currency)}`}</td>
            <td>{hasInvalidHryvniaRate(item.currency, item.rate) ? "Уточніть курс" : item.rate}</td>
            <td>{hasInvalidHryvniaRate(item.currency, item.rate) ? "—" : item.totalUSD?.toFixed(2)}</td>
-           <td>{item.totalQuantity ?? 0}</td>
+           <td>{item.items?.length ? sumInvoicePairs(item.items) : item.totalQuantity ?? 0}</td>
       </tr>
        )})}
      </tbody>

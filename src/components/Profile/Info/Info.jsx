@@ -1,5 +1,5 @@
 "use client";
-import { Button } from "@mui/material";
+import { Button } from "@/components/ui";
 import { MODALS } from "@/constants/constants";
 import { registerDynamicModal } from "@/helpers/useDynamicModal";
 import * as S from "./styles";
@@ -56,8 +56,8 @@ const Info = () => {
         <p>Реквізити доставки:</p>
         <p>{user?.addressDescription}</p>
       </S.Line>
-      <Button onClick={() => showUpdate({ user })}>Оновити дані</Button>
-      <Button onClick={onSignOut}>Вийти з аккаунту</Button>
+      <Button type="button" onClick={() => showUpdate({ user })}>Оновити дані</Button>
+      <Button variant="secondary" onClick={onSignOut}>Вийти з аккаунту</Button>
     </S.Content>
   );
 };

@@ -4,8 +4,7 @@ import React, { useEffect, useState } from "react";
 import ReactModal from "../ReactModal";
 import Head from "../components/Head/Head";
 import { useForm, FormProvider, Controller } from "react-hook-form";
-import { Input, Select } from "@/components/ui";
-import { Button } from "@mui/material";
+import { Button, Input, Select } from "@/components/ui";
 import { Wrapper, Content } from "../styles";
 import * as S from "./styles";
 import { staffList } from "@/data";
@@ -115,7 +114,7 @@ const onSubmit = async(data) => {
                   isBorder
                   label='Коментар'
                 />
-                <Button type="submit">Провести</Button>
+                <Button type="submit" variant="primary">Провести</Button>
               </S.Form>
             </FormProvider>
           </Content>

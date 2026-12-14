@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import * as S from '../Shop/styles'
 import { FormProvider, useForm, Controller } from 'react-hook-form';
 import { Input, Select } from '../ui';
@@ -31,8 +31,8 @@ const yearRangeFields = [
 
 const RevaluePage = () => {
    const [list, setList] = useState([])
-   const [percent, setPercent] = useState("")
-   const [price, setPrice] = useState("")
+   const [pricing, setPricing] = useState({})
+   const { percent = "", price = "", correctedFirstPrice = "" } = pricing;
    const [filter, setFilter] = useState(null)
    const [exportDate, setExportDate] = useState(getKyivDateKey)
    const [exporting, setExporting] = useState(false)
@@ -95,20 +95,8 @@ const RevaluePage = () => {
     }
   }
 
-  useEffect(() => {
-    if (percent){
-      setPrice(null)
-    }
-  }, [percent])
-
-    useEffect(() => {
-    if (price){
-      setPercent(null)
-    }
-  }, [price])
-
  const onRevaluate = async() => {
-  if (!filter || (!percent && !price)){
+  if (!filter || (!percent && !price && !correctedFirstPrice)){
     return
   }
   const productCode = watch("productCode").trim();
@@ -125,10 +113,14 @@ const RevaluePage = () => {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({filter, percent, price}) 
+        body: JSON.stringify({filter, percent, price, correctedFirstPrice})
       });
      const result = await res.json();
      if (result.success){
+      if (correctedFirstPrice) {
+        setPricing({});
+        await onSubmit(filter);
+      }
       toast.success(`Успішно переоцінено ${result.processedCount ? `${result.processedCount} пар` : ""}!`)
      } else if (!res.ok) {
       toast.error(result.error || "Не вдалося переоцінити товар");
@@ -437,7 +429,7 @@ const RevaluePage = () => {
             </S.CheckButton>
           </form>
           <S.ListRevalue>
-              {list && list.map(item => <RevalueCard item={item} percent={percent} price={price}/>)}
+              {list && list.map(item => <RevalueCard key={item._id ?? item.code} item={item} percent={percent} price={price} correctedFirstPrice={correctedFirstPrice}/>)}
           </S.ListRevalue>
           <div className={styles.revalueActions}>
             <Input
@@ -446,7 +438,7 @@ const RevaluePage = () => {
               isBorder
               tabIndex={20}
               value={percent ?? ""}
-              onChange={(e) => setPercent(e.target.value)}
+              onChange={(e) => setPricing({ percent: e.target.value })}
               />
             <Input
               type="number"
@@ -454,19 +446,25 @@ const RevaluePage = () => {
               isBorder
               tabIndex={21}
               value={price ?? ""}
-              onChange={(e) => setPrice(e.target.value)}
+              onChange={(e) => setPricing({ price: e.target.value })}
             />
-            <S.CheckButton className={styles.primaryAction} onClick={onRevaluate}>Провести переоцінку</S.CheckButton>
+            <Input
+              type="number"
+              label="Нова перша ціна"
+              isBorder
+              min="0.01"
+              step="0.01"
+              value={correctedFirstPrice}
+              onChange={(e) => setPricing({ correctedFirstPrice: e.target.value })}
+            />
+            <S.CheckButton variant="primary" onClick={onRevaluate}>Провести переоцінку</S.CheckButton>
             <S.CheckButton onClick={() => show({ queueShop: 0 })}>Відкрити цінники</S.CheckButton>
-            <S.CheckButton onClick={deleteLabels}>     
-              <Image
-                className="pointer"
-                src={IconDelete.src}
-                width={24}
-                height={24}
-                alt="delete"
-              />
-              Видалити цінники</S.CheckButton>
+            <S.CheckButton
+              onClick={deleteLabels}
+              startIcon={<Image src={IconDelete.src} width={24} height={24} alt="" />}
+            >
+              Видалити цінники
+            </S.CheckButton>
           </div>
       </section>
     )

@@ -7,9 +7,7 @@ const ButtonBack = () => {
     const pathname = usePathname();
     const parentPath = pathname.substring(0, pathname.lastIndexOf('/')) || '/';
     return (
-        <Button>
-            <Link href={parentPath}>Назад</Link>
-        </Button>
+        <Button as={Link} href={parentPath}>Назад</Button>
     )
 }
 

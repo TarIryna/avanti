@@ -98,6 +98,15 @@ export const Table = styled.table`
       cursor: pointer;
       }
   `
+export const OperationPhoto = styled.div`
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin: 4px auto;
+
+  img { object-fit: contain; }
+`;
+
   export const Title = styled.div`
       text-align: center;
       font-size: 14px;

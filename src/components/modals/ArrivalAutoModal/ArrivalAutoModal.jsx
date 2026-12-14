@@ -5,7 +5,7 @@ import { create, useModal } from "@ebay/nice-modal-react";
 import React, { useCallback, useEffect, useState } from "react";
 import ReactModal from "../ReactModal";
 import Head from "../components/Head/Head";
-import { Button } from "@mui/material";
+import { Button } from "@/components/ui";
 import { Wrapper, Content } from "../styles";
 import * as S from "./styles";
 import { OPERATION_TYPE } from "@/constants/constants";
@@ -123,8 +123,8 @@ const ArrivalAutoModal = create(({ id, shop }) => {
                   ))}
                 </S.List>
                 <S.Actions>
-                  <Button variant="outlined" onClick={loadItems} disabled={loading || submitting}>Оновити список</Button>
-                  <Button variant="contained" onClick={addToArrival} disabled={!selectedCount || submitting}>
+                  <Button type="button" variant="secondary" onClick={loadItems} disabled={loading || submitting}>Оновити список</Button>
+                  <Button type="button" variant="primary" onClick={addToArrival} disabled={!selectedCount || submitting}>
                     {submitting ? "Додаємо…" : `Додати в прихід (${selectedCount})`}
                   </Button>
                 </S.Actions>
