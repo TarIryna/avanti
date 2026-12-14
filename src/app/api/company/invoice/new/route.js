@@ -1,166 +1,94 @@
 import { baseEmails } from "@/data/emails";
 import { denyApiAccess } from "@/lib/sectionAccess";
-import { NextResponse } from "next/server";
-import { connectToDB } from "@/utils/database";
-import Invoice from "@/models/invoice";
 import { sumInvoicePairs } from "@/helpers/invoiceQuantity";
-// import Product from "@/models/product";
+import Invoice from "@/models/invoice";
+import Product from "@/models/product";
+import { connectToDB } from "@/utils/database";
 
-// ========================
-// POST /api/invoice/new
-// ========================
+class InvoiceStockError extends Error {}
 
-export async function POST(req) {
+function getReceiptSizes(item, product) {
+  const quantity = Number(item.quantity);
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    throw new InvoiceStockError(`Перевірте кількість товару ${item.productCode}.`);
+  }
+
+  const sizes = new Map();
+  for (const entry of item.sizes ?? []) {
+    if (!entry) continue;
+    const size = String(entry.size ?? "").trim();
+    const count = Number(entry.q ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0 || (count > 0 && !size)) {
+      throw new InvoiceStockError(`Перевірте кількість за розмірами товару ${item.productCode}.`);
+    }
+    if (count > 0) sizes.set(size, (sizes.get(size) ?? 0) + count);
+  }
+
+  const counted = [...sizes.values()].reduce((sum, count) => sum + count, 0);
+  if (counted === quantity) return sizes;
+  if (Number(product.type) !== 1 && sizes.size <= 1) {
+    const size = sizes.keys().next().value || (Number(product.type) === 3 && product.color
+      ? String(product.color)
+      : "один розмір");
+    return new Map([[size, quantity]]);
+  }
+  throw new InvoiceStockError(`Кількість за розмірами товару ${item.productCode} не збігається з підсумком.`);
+}
+
+function addReceiptSizes(stock, receipt) {
+  for (const [size, quantity] of receipt) {
+    const existing = stock.find((entry) => String(entry.size) === size);
+    if (existing) existing.q = Number(existing.q ?? 0) + quantity;
+    else stock.push({ size, q: quantity });
+  }
+  stock.sort((left, right) => String(left.size).localeCompare(String(right.size), "uk", { numeric: true }));
+}
+
+export async function POST(request) {
   const denial = await denyApiAccess(baseEmails);
   if (denial) return denial;
 
   let submissionId;
   try {
-    await connectToDB();
-
-    const { submissionId: id, ...body } = await req.json();
+    const { submissionId: id, ...body } = await request.json();
     if (id !== undefined && (typeof id !== "string" || !/^[a-f0-9]{24}$/.test(id))) {
-      return NextResponse.json({ message: "Некоректний ідентифікатор запиту." }, { status: 400 });
+      return Response.json({ message: "Некоректний ідентифікатор запиту." }, { status: 400 });
+    }
+    if (!Array.isArray(body.items) || !body.items.length) {
+      return Response.json({ message: "Додайте товари до накладної." }, { status: 400 });
     }
     submissionId = id;
     if (submissionId) body._id = submissionId;
-    if (Array.isArray(body.items)) body.totalQuantity = sumInvoicePairs(body.items);
+    body.totalQuantity = sumInvoicePairs(body.items);
 
-    // Создаем накладную
-    const invoice = await Invoice.create(body);
+    const db = await connectToDB();
+    let invoice;
+    await db.connection.transaction(async (session) => {
+      [invoice] = await Invoice.create([body], { session });
+      for (const item of invoice.items) {
+        const product = await Product.findOne({ code: item.productCode }).session(session);
+        if (!product) throw new InvoiceStockError(`Товар ${item.productCode} не знайдено.`);
 
-    // Обрабатываем товары
-    // for (const item of body.items) {
-    //   const product = await Product.findOne({
-    //     code: item.productCode,
-    //   });
+        const receipt = getReceiptSizes(item, product);
+        product.sizes ??= [];
+        product.sizes_all ??= {};
+        product.sizes_all["3"] ??= [];
+        addReceiptSizes(product.sizes_all["3"], receipt);
+        addReceiptSizes(product.sizes, receipt);
+        product.totalCount = (Number(product.totalCount) || 0) + item.quantity;
+        product.totalGot = (Number(product.totalGot) || 0) + item.quantity;
+        product.markModified("sizes_all");
+        await product.save({ session });
+      }
+    });
 
-    //   if (!product) {
-    //     console.log(`Товар ${item.productCode} не найден`);
-    //     continue;
-    //   }
-
-      // =========================
-      // 1. totalCount
-      // =========================
-
-      // product.totalCount =
-      //   (product.totalCount || 0) + item.quantity;
-
-        // =========================
-      // 1. totalGot
-      // =========================
-
-      // product.totalGot =
-      //   (product.totalGot || 0) + item.quantity;
-
-      // =========================
-      // 2. total
-      // =========================
-    //  if (!(product.total instanceof Map)) {
-    //   product.total = new Map();
-    // }
-    //   const INVOICE_SHOP_ID = 3; 
-
-    //   let currentShop = product.total.find(element => element.shop === INVOICE_SHOP_ID);
-
-    //   if (currentShop) {
-    //     console.log('Обновляем существующий склад 3. Было:', currentShop.q);
-    //     currentShop.q = (Number(currentShop.q) || 0) + Number(item.quantity);
-    //   } else {
-    //     // Если элемента со shop = 3 ещё нет в массиве — создаем его с начальным количеством
-    //     console.log('Склад 3 не найден в массиве, создаем новую запись');
-        
-    //     product.total.push({
-    //       shop: INVOICE_SHOP_ID,
-    //       q: Number(item.quantity),
-    //     });
-    //   }
-
-
-      // =========================
-      // 3. sizes
-      // =========================
-
-      // if (!Array.isArray(product.sizes)) {
-      //   product.sizes = [];
-      // }
-
-      // for (const newSize of item.sizes) {
-      //   const existingSize = product.sizes.find(
-      //     (size) => size.size === newSize.size
-      //   );
-
-      //   if (existingSize) {
-      //     existingSize.q =
-      //       (existingSize.q || 0) + (newSize.q || 0);
-      //   } else {
-      //     product.sizes.push({
-      //       size: newSize.size,
-      //       q: newSize.q || 0,
-      //     });
-      //   }
-      // }
-
-
-      // =========================
-      // 4. sizes_all
-      // =========================
-
-      // if (!product.sizes_all) {
-      //   product.sizes_all = {};
-      // }
-
-      // if (!Array.isArray(product.sizes_all["3"])) {
-      //   product.sizes_all["3"] = [];
-      // }
-
-      // for (const newSize of item.sizes) {
-      //   const existingSize =
-      //     product.sizes_all["3"].find(
-      //       (size) => size.size === newSize.size
-      //     );
-
-      //   if (existingSize) {
-      //     existingSize.q =
-      //       (existingSize.q || 0) + (newSize.q || 0);
-      //   } else {
-      //     product.sizes_all["3"].push({
-      //       size: newSize.size,
-      //       q: newSize.q || 0,
-      //     });
-      //   }
-      // }
-
-
-      // Mongoose
-      // product.markModified("total");
-      // product.markModified("sizes");
-      // product.markModified("sizes_all");
-
-      // await product.save();
-    // }
-
-    return NextResponse.json(
-      {
-        invoice,
-        status: "success",
-      },
-      { status: 201 }
-    );
-
+    return Response.json({ invoice, status: "success" }, { status: 201 });
   } catch (error) {
     if (submissionId && error.code === 11000 && error.keyPattern?._id === 1) {
-      return NextResponse.json({ status: "success" });
+      return Response.json({ status: "success" });
     }
-    console.error("POST /api/invoice/new error:", error);
-
-    return NextResponse.json(
-      {
-        message: "Failed to add invoice",
-      },
-      { status: 500 }
-    );
+    if (error instanceof InvoiceStockError) return Response.json({ message: error.message }, { status: 409 });
+    console.error("POST /api/company/invoice/new failed:", error);
+    return Response.json({ message: "Не вдалося зберегти накладну та зарахувати товар на склад." }, { status: 500 });
   }
 }
-

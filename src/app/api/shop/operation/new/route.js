@@ -323,11 +323,6 @@ export const POST = async (request) => {
             product.res = Number((product.res || 0) - (item.salePrice / rate)).toFixed(2);
           }
 
-          //---4. Для прихода добавляем ценник. Штрихкоды печатаются отдельно.
-          if (isArrival) {
-            await Label.create([{ code: item.code, shop: Number(shop) || 0 }], { session });
-          }
-
           //---5 Сортировка всех массивов для идеального порядка в базе данных
           sizes.sort((a, b) => Number(a.size) - Number(b.size));
           shopSizes.sort((a, b) => Number(a.size) - Number(b.size));
@@ -405,6 +400,13 @@ export const POST = async (request) => {
         const operations = [];
         for (const item of items) operations.push(await processItem(item, session));
         const saved = await Operation.insertMany(operations, { session });
+        if (isArrival) {
+          await Label.insertMany(saved.map((operation, index) => ({
+            _id: operation._id,
+            code: items[index].code,
+            shop: operation.shop,
+          })), { session });
+        }
         if (isArrival && addBarcodes) {
           await Barcodes.insertMany(saved.map((operation, index) => ({
             _id: operation._id,

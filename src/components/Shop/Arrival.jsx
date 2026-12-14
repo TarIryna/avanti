@@ -25,6 +25,7 @@ const ArrivalPage = () => {
    const [list, setList] = useState([])
    const [addBarcodes, setAddBarcodes] = useState(false)
    const [queuingBarcodes, setQueuingBarcodes] = useState(false);
+   const [queuingLabels, setQueuingLabels] = useState(false);
    const { show: showLabels } = useModal(MODALS.LABELS_MODAL);
    const { show: showBarcodes } = useModal(MODALS.BARCODES_MODAL);
 
@@ -94,6 +95,25 @@ const queueTodayArrivals = async () => {
   }
 };
 
+const queueTodayLabels = async () => {
+  setQueuingLabels(true);
+  try {
+    const response = await fetch("/api/shop/labels/arrival", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ shop }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Не вдалося додати цінники приходу.");
+    if (result.added) toast.success(`Додано цінників: ${result.added}`);
+    else toast(result.products ? "Цінники сьогоднішнього приходу вже в черзі." : "Сьогодні ще немає приходу.");
+  } catch (error) {
+    toast.error(error.message);
+  } finally {
+    setQueuingLabels(false);
+  }
+};
+
     return (
       <S.OperationPage className="container page">
         <S.Title>ПРИХІД</S.Title>
@@ -157,6 +177,9 @@ const queueTodayArrivals = async () => {
             </S.CheckButton>
             <S.CheckButton type="button" onClick={() => showBarcodes({ shop })}>
               Друк штрихкодів
+            </S.CheckButton>
+            <S.CheckButton type="button" loading={queuingLabels} onClick={queueTodayLabels}>
+              Додати всі цінники приходу
             </S.CheckButton>
             <S.CheckButton type="button" onClick={() => showLabels({ shop, queueShop: shop })}>
               Друк цінників

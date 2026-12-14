@@ -96,7 +96,8 @@ const addInvoiceMutation = useMutation({
     });
 
     if (!res.ok) {
-      throw new Error('Ошибка при создании накладной');
+      const result = await res.json().catch(() => null);
+      throw new Error(result?.message || "Не вдалося зберегти накладну.");
     }
 
     return res.json();
@@ -117,7 +118,7 @@ const addInvoiceMutation = useMutation({
   },
   onError: (error) => {
     console.error(error);
-    toast.error('Не получилось добавить накладную');
+    toast.error(error.message || "Не вдалося зберегти накладну.");
   }
 });
 

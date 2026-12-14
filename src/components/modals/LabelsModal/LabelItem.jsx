@@ -1,6 +1,8 @@
 import * as S from "./styles";
 import { getColorById, getVendor } from "@/data/getData";
 
+const isOneSize = (size) => String(size ?? "").trim().toLowerCase() === "один розмір";
+
 const LabelItem = ({ item, shop }) => {
   const isDiscounted = Number(item.price) > 0 && Number(item.price2) > 0;
   console.log(isDiscounted)
@@ -10,11 +12,12 @@ const LabelItem = ({ item, shop }) => {
     ...(sizesByShop["2"] ?? []),
   ];
   const sizes = Object.values(shopSizes.reduce((bySize, entry) => {
-    if (!entry.size || Number(entry.q) <= 0) return bySize;
+    if (!entry.size || isOneSize(entry.size) || Number(entry.q) <= 0) return bySize;
     const key = String(entry.size);
     bySize[key] = { size: entry.size, quantity: (bySize[key]?.quantity ?? 0) + Number(entry.q) };
     return bySize;
   }, {})).sort((a, b) => String(a.size).localeCompare(String(b.size), undefined, { numeric: true }));
+  const hideSizes = !sizes.length && (Number(item.sizesGroup) === 20 || shopSizes.some(({ size }) => isOneSize(size)));
   const getShopQuantity = (shopId) => (sizesByShop[shopId] ?? [])
     .reduce((total, size) => total + (Number(size.q) || 0), 0);
   const otherShop = String(shop) === "1" ? "2" : String(shop) === "2" ? "1" : null;
@@ -42,8 +45,8 @@ const LabelItem = ({ item, shop }) => {
         <S.LabelModel>{getColorById(item.color, 'ukr') || "—"}</S.LabelModel>
       </S.Flex>
 
-      <S.LabelSizes>
-        {sizes.length
+      <S.LabelSizes aria-hidden={hideSizes || undefined}>
+        {hideSizes ? null : sizes.length
           ? sizes.map(({ size, quantity }) => (
               <S.SizeCell key={size}>
                 <S.SizeValue>{size}

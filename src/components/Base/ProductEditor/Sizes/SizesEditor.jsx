@@ -7,6 +7,7 @@ import { getSizesObject } from "@/helpers/sizesPrepare";
 import toast from "react-hot-toast";
 import { validateDefectStock } from "@/utils/defectStock";
 import { getDestinationName } from "@/data/destination";
+import { getSizesList } from "@/data/sizes";
 
 const SizesEditor = ({ product }) => {
 const [sizes, setSizes] = useState(getSizesObject(product))
@@ -18,8 +19,11 @@ useEffect(() => {
   setTotal(product.total ?? [])
 }, [product])
 
-  const onButtonClick = async() => {
-    const error = validateDefectStock(sizes)
+  const hasSizeTemplate = Boolean(getSizesList({ sizesGroup: Number(product.sizesGroup) })?.length);
+  const canInitializeSizes = hasSizeTemplate && Object.keys(sizes ?? {}).length === 0;
+
+  const saveSizes = async (nextSizes) => {
+    const error = validateDefectStock(nextSizes)
     if (error) return toast.error(error)
     setSaving(true)
     try {
@@ -27,7 +31,7 @@ useEffect(() => {
                       method: "PUT",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
-                          sizes_all: sizes,
+                          sizes_all: nextSizes,
                           code: product.code
                       }),
                   });
@@ -47,6 +51,11 @@ useEffect(() => {
     }
   }
 
+  const addMissingSizes = () => {
+    const stock = { ...sizes };
+    for (const shop of ["1", "2", "3"]) stock[shop] ??= [];
+    return saveSizes(getSizesObject({ ...product, sizes_all: stock }));
+  };
 
   return (
     <S.SizesWrapper>
@@ -67,7 +76,12 @@ useEffect(() => {
       </S.SizesBlock>)}
       </S.SizesContainer>
 
-      <Button type="button" onClick={onButtonClick} disabled={saving}>
+      {canInitializeSizes && (
+        <Button type="button" variant="secondary" onClick={addMissingSizes} disabled={saving}>
+          Додати нульові розміри для А1, А2 і складу 3
+        </Button>
+      )}
+      <Button type="button" onClick={() => saveSizes(sizes)} disabled={saving}>
         Оновити розміри
       </Button>
     </S.SizesWrapper>
