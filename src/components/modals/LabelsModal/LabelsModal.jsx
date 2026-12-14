@@ -83,7 +83,7 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
 
   return (
     <ReactModal id={id} closeOnClickOutside={false}>
-      <Wrapper>
+      <Wrapper className="labels-print-wrapper">
         {visible && <S.PrintGlobalStyles containerClass="labels-print-root" toolbarClass="labels-print-toolbar" />}
         <S.ModalContainer className="labels-modal-container">
           <div className="labels-print-toolbar print-toolbar">
@@ -98,14 +98,14 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
             )}
           </div>
 
-          <S.PrintGroups>
+          <S.PrintGroups className="labels-print-groups">
             {groups.map((group) => {
               const pages = Array.from({ length: Math.ceil(group.items.length / 40) }, (_, pageIndex) =>
                 group.items.slice(pageIndex * 40, (pageIndex + 1) * 40)
               );
               return (
-                <S.PrintGroup key={group.shopId}>
-                  <S.PrintGroupHeader>
+                <S.PrintGroup key={group.shopId} className="labels-print-group">
+                  <S.PrintGroupHeader className="labels-print-group-header">
                     <S.PrintGroupTitle>{group.title} · {group.items.length}</S.PrintGroupTitle>
                     <S.PrintButton type="button" disabled={!group.items.length} onClick={() => printGroup(group.shopId)}>
                       {group.shopId === 0 ? "Друк цінників з бази" : `Друк цінників магазину ${group.shopId}`}

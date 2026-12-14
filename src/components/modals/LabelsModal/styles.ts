@@ -6,6 +6,16 @@ export const PrintGlobalStyles = createGlobalStyle`
   @page { size: A4 portrait; margin: 0; }
 
   @media print {
+    body:has(.labels-print-root.print-selected) {
+      position: static !important;
+      top: auto !important;
+    }
+
+    body:has(.labels-print-root.print-selected) main.app,
+    body:has(.labels-print-root.print-selected) .main {
+      display: none !important;
+    }
+
     html, body, #__next, #app, main, .ReactModal__Overlay, .ReactModal__Content {
       background: transparent !important;
       box-shadow: none !important;
@@ -27,7 +37,7 @@ export const PrintGlobalStyles = createGlobalStyle`
     }
 
     .${({ containerClass }) => containerClass}.print-selected {
-      position: absolute !important;
+      position: static !important;
       left: 0 !important;
       top: 0 !important;
       width: 100% !important;
@@ -44,6 +54,22 @@ export const PrintGlobalStyles = createGlobalStyle`
       width: 210mm !important;
       height: auto !important;
       overflow: visible !important;
+    }
+
+    .ReactModal__Overlay:has(.labels-print-root.print-selected),
+    .ReactModal__Content:has(.labels-print-root.print-selected),
+    .labels-print-wrapper,
+    .labels-print-groups {
+      position: static !important;
+      display: block !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+    }
+
+    .labels-print-group:not(:has(.print-selected)),
+    .labels-print-group-header {
+      display: none !important;
     }
 
     .${({ toolbarClass }) => toolbarClass} { display: none !important; }
@@ -116,6 +142,13 @@ export const Page = styled.div`
   grid-template-rows: repeat(10, 29.7mm);
   break-inside: avoid;
   page-break-inside: avoid;
+
+  @media print {
+    & + & {
+      break-before: page;
+      page-break-before: always;
+    }
+  }
 
   @media screen {
     outline: 1px solid #bbb;
