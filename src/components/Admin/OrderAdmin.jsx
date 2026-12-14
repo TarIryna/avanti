@@ -9,6 +9,7 @@ import Image from "next/image";
 import IconCheck from "@/assets/icons/reciept.svg";
 import toast from "react-hot-toast";
 import { PAYMENT_METHODS, PAYMENT_STATUS_LABELS } from "@/constants/payment";
+import DuplicateOrderModal from "./DuplicateOrderModal";
 
 registerDynamicModal(
   MODALS.DELIVERY_TTN,
@@ -35,6 +36,7 @@ export const OrderAdmin = ({order}) => {
     const [markingSuccessful, setMarkingSuccessful] = useState(false);
     const {show: showDeliveryModal} = useModal(MODALS.DELIVERY_TTN)
     const queryClient = useQueryClient();
+    const [duplicating, setDuplicating] = useState(false);
 
   const createTTN = async (order, payment) => {
       setSavingTtn(true);
@@ -304,7 +306,15 @@ const cancelOrder = async () => {
                   <S.Button onClick={cancelOrder}>Відмінити</S.Button>
                 )}
                 {order.status === "new" && <S.Button onClick={deleteOrder}>Видалити</S.Button>}
+                {!!order.items?.length && <S.Button type="button" variant="secondary" onClick={() => setDuplicating(true)}>Дублювати замовлення</S.Button>}
                 </S.OrderActions>
+                {duplicating && (
+                  <DuplicateOrderModal
+                    orderId={order._id}
+                    onClose={() => setDuplicating(false)}
+                    onCreated={() => queryClient.invalidateQueries({ queryKey: ["orders"] })}
+                  />
+                )}
             </S.CartWrapper>
         )
       }

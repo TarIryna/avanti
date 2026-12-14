@@ -61,6 +61,7 @@ const OrderSchema = new Schema(
      totalPrice: { type: Number, default: 0 }, 
 
     orderId: String,
+    duplicatedFrom: { type: Schema.Types.ObjectId, ref: "Order" },
 
     payment: PaymentSchema,
 

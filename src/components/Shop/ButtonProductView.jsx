@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Button } from "../ui"
-import { usePathname } from 'next/navigation';
+import { useParams } from 'next/navigation';
 
 
 const ButtonProductView = () => {
-    const pathname = usePathname();
-    const parentPath = pathname.substring(0, pathname.lastIndexOf('/')) || '/';
+    const { shop } = useParams();
+    if (!shop) return null;
     return (
-        <Button as={Link} href={`${parentPath}/product/view`}>Товар перегляд</Button>
+        <Button as={Link} href={`/shop/${encodeURIComponent(shop)}/product/view`}>Товар перегляд</Button>
     )
 }
 

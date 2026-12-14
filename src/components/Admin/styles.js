@@ -125,6 +125,20 @@ export const ReceiptButton = styled(Button)`
   }
 `
 
+export const DuplicateOrderForm = styled.form`
+  display: grid;
+  gap: 12px;
+
+  label { display: grid; gap: 4px; }
+  small { color: #68625d; }
+  select {
+    min-height: 44px;
+    padding: 6px 10px;
+    border: 1px solid #a4a09d;
+    border-radius: 8px;
+  }
+`;
+
 export const DeliveryText = styled.span`
     font-size: 14px;
 `

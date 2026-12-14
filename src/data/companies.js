@@ -2429,7 +2429,7 @@ export const companies = [
    "country_id": 1,
    "site": "",
    "e-mail": "",
-   "defaultVendor": 881
+   "defaultVendor": 574
  },
    {
    "id": 322,
