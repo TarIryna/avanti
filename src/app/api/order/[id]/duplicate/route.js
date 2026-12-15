@@ -25,11 +25,13 @@ async function resolveProducts(items, session) {
   if (session) query.session(session);
   const products = await query;
   const byId = new Map(products.map((product) => [String(product._id), product]));
-  const byCode = new Map(products.map((product) => [String(product.code), product]));
+  const byCode = new Map(products.map((product) => [product.code, product]));
 
   return items.map((item) => {
     const linked = byId.get(String(item.product));
-    const foundByCode = byCode.get(orderItemCode(item));
+    const code = orderItemCode(item);
+    const numericCode = Number(code);
+    const foundByCode = byCode.get(code) ?? (String(numericCode) === code ? byCode.get(numericCode) : undefined);
     return linked?.sizes?.length ? linked : foundByCode ?? linked;
   });
 }

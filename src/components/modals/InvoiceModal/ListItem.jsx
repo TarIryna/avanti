@@ -1,54 +1,62 @@
-import Sizes from './Sizes'
-import * as S from './styles'
-import Image from 'next/image'
+﻿import Sizes from "./Sizes";
+import * as S from "./styles";
+import Image from "next/image";
 import { useState } from "react";
 import IconDelete from "@/assets/icons/delete.svg";
-import { Input } from '@/components/ui';
-import { getColorNameById, getVendor } from '@/data';
-
+import { Input } from "@/components/ui";
+import { getColorNameById, getVendor } from "@/data";
 
 const ListItem = ({ item, updateItems, deleteItem }) => {
-    const [sizes, setSizes ] = useState(null)
-    const [price, setPrice] = useState(null)
+  const [sizes, setSizes] = useState([]);
+  const [price, setPrice] = useState(null);
+  const { product, productCode } = item;
+  const image = product?.small_image || product?.images?.[0];
+  const isEditing = price !== null;
 
-    console.log(item)
+  const startEditing = () => {
+    setSizes(item.sizes ?? []);
+    setPrice(item.price ?? "");
+  };
 
-    const setData = (item) => {
-        setSizes(item.sizes)
-        setPrice(item.price)
-    }
+  const updateData = () => {
+    updateItems(sizes, productCode, price);
+    setPrice(null);
+    setSizes([]);
+  };
 
-    const updateData = () => {
-        updateItems([...sizes], item.productCode, price)
-        setPrice(null)
-        setSizes(null)
-    }
+  return (
+    <>
+      <tr>
+        <td>
+          <S.ItemDescription type="button" onClick={startEditing} aria-expanded={isEditing}>
+            {image && <S.ItemImageCard><Image src={image} alt="" fill sizes="40px" /></S.ItemImageCard>}
+            <span>{[productCode, product?.model, getVendor(product?.vendor), getColorNameById(Number(product?.color), "ukr")].filter(Boolean).join(" ")}</span>
+          </S.ItemDescription>
+        </td>
+        <td className="numeric">{item.quantity}</td>
+        <td className="numeric">
+          {isEditing ? (
+            <Input className="price_input" value={price} type="number" aria-label="Ціна"
+              onValueChange={(event) => setPrice(event.target.value)} />
+          ) : item.price}
+        </td>
+        <td className="numeric">{Number(item.total).toFixed(2)}</td>
+        <td>
+          <S.ItemAction type="button" onClick={() => deleteItem(productCode)} aria-label="Видалити позицію">
+            <Image src={IconDelete.src} width={24} height={24} alt="" />
+          </S.ItemAction>
+        </td>
+      </tr>
+      {isEditing && (
+        <tr>
+          <td colSpan={5}>
+            {product && <Sizes sizes={sizes} item={product} setSizes={setSizes} />}
+            <S.ItemAction type="button" onClick={updateData}>Обновить данные</S.ItemAction>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+};
 
-return (
-    <S.ListItemWrapper>
-                <S.ItemImageCard>
-                    <Image src={item?.product?.small_image ?? item?.product?.images?.[0]} alt={item?.product?.code} fill/>
-                </S.ItemImageCard>
-                <S.Text onClick={() => setData(item)}>{`${item.product.code} ${item.product.model} ${getVendor(item.product.vendor) ?? ""} ${getColorNameById(item.product.color)} ${item.price} * ${item.quantity} = ${item.total.toFixed(2)}`}</S.Text>
-                 {price !== null && <Input className="price_input" value={price} type="number" onValueChange={(e) => setPrice(e.target.value)}/>}
-                 {sizes && <>
-                    <Sizes sizes={sizes} item={item.product} setSizes={setSizes}/>
-                    <S.Button onClick={() => updateData()}>
-                        Обновить данные
-                    </S.Button>
-                 </>}
-
-                <S.Button type="button" onClick={() => deleteItem(item.productCode)}>
-                    <Image
-                        className="pointer"
-                        src={IconDelete.src}
-                        width={24}
-                        height={24}
-                        alt="delete"
-                    />
-                </S.Button>
-            </S.ListItemWrapper>
-)
-} 
-
-export default ListItem
+export default ListItem;

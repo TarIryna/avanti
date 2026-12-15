@@ -88,6 +88,11 @@ export const OptionsList = styled.div`
 `
 
 export const Option = styled.div`
+  &[data-active] {
+    background-color: #dbeafe;
+    color: #172554;
+    box-shadow: inset 3px 0 #2563eb;
+  }
   padding: 0 20px;
   cursor: pointer;
   display: flex;

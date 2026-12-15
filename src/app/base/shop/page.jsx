@@ -61,8 +61,14 @@ const ShopReportPage = () => {
   const downloadExport = async (event, kind) => {
     setExportError("");
     const isOperations = kind === "operations";
+    const isStock = kind === "stock";
     const form = event.currentTarget.form;
-    if (!(isOperations ? form.reportValidity() : form.elements.namedItem("date").reportValidity())) return;
+    if (!isStock && !(isOperations ? form.reportValidity() : form.elements.namedItem("date").reportValidity())) return;
+    if (isStock && (!Number.isSafeInteger(Number(shop)) || Number(shop) < 1)) {
+      setExportError("Для експорту залишків вкажіть коректний номер магазину.");
+      form.elements.namedItem("shop").focus();
+      return;
+    }
     if (isOperations && shop && (!Number.isSafeInteger(Number(shop)) || Number(shop) < 1)) {
       setExportError("Вкажіть коректний номер магазину або залиште його порожнім.");
       return;
@@ -70,8 +76,8 @@ const ShopReportPage = () => {
 
     setExporting(kind);
     try {
-      const params = new URLSearchParams({ from: date });
-      if (isOperations && shop) params.set("shop", String(Number(shop)));
+      const params = new URLSearchParams(isStock ? {} : { from: date });
+      if (isStock || (isOperations && shop)) params.set("shop", String(Number(shop)));
       const response = await fetch(`/api/base/export/${kind}?${params}`);
       if (!response.ok) {
         const result = await response.json().catch(() => null);
@@ -82,9 +88,12 @@ const ShopReportPage = () => {
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = isOperations
-        ? `operations-${params.get("shop") || "all"}-from-${date}.csv`
-        : `products-from-${date}.csv`;
+      const fileNames = {
+        operations: `operations-${params.get("shop") || "all"}-from-${date}.csv`,
+        products: `products-from-${date}.csv`,
+        stock: `stock-shop-${params.get("shop")}.csv`,
+      };
+      link.download = fileNames[kind];
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -113,7 +122,7 @@ const ShopReportPage = () => {
         </S.Field>
         <S.Field>
           <span>Номер магазину</span>
-          <InputControl type="number" min="1" step="1" value={shop} onChange={(event) => setShop(event.target.value)} placeholder="Наприклад, 1" />
+          <InputControl type="number" name="shop" min="1" step="1" value={shop} onChange={(event) => setShop(event.target.value)} placeholder="Наприклад, 1" />
         </S.Field>
         <Button type="submit" disabled={loading}>{loading ? "Завантаження…" : "Показати звіт"}</Button>
         <Button type="button" onClick={(event) => downloadExport(event, "operations")} disabled={Boolean(exporting)}>
@@ -122,9 +131,12 @@ const ShopReportPage = () => {
         <Button type="button" onClick={(event) => downloadExport(event, "products")} disabled={Boolean(exporting)}>
           {exporting === "products" ? "Експорт…" : "Експорт нових товарів CSV"}
         </Button>
+        <Button type="button" onClick={(event) => downloadExport(event, "stock")} disabled={Boolean(exporting)}>
+          {exporting === "stock" ? "Експорт…" : "Експорт залишків CSV"}
+        </Button>
       </S.Form>
       <S.ArrivalAction>
-        <span>Експорт від вибраної дати включно. Номер магазину застосовується лише до операцій.</span>
+        <span>Операції та нові товари експортуються від вибраної дати. Залишки експортуються на поточний момент для вказаного магазину.</span>
       </S.ArrivalAction>
       {exportError && <S.Error role="alert">{exportError}</S.Error>}
       {[1, 2].includes(Number(shop)) && (

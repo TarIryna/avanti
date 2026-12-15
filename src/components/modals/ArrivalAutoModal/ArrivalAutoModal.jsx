@@ -69,7 +69,6 @@ const ArrivalAutoModal = create(({ id, shop }) => {
             images: item.image ? [item.image] : [],
             size: item.size,
             quantity: item.size.reduce((sum, size) => sum + (Number(size.q) || 0), 0),
-            comment: `Автоматичний прихід зі списань магазину ${sourceShop} за ${date}`,
             sourceOperationId: item.id,
           })),
         }),

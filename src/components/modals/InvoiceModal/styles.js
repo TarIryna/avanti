@@ -24,6 +24,14 @@ export const ContainerModal = styled.div`
 `;
 
 
+export const InvoiceTotal = styled.output`
+  grid-column: -2 / -1;
+  justify-self: end;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+`;
+
 export const Form = styled.form`
   width: 100%;
   display: grid;
@@ -43,11 +51,12 @@ export const Form = styled.form`
 
 export const Flex = styled.div`
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: center;
 .invoice {
   width: 100px;
-  margin-top: 36px;
+  // margin-top: 36px;
   background: white;
   border-radius: 14px;
 }
@@ -97,7 +106,10 @@ export const Text = styled.div`
   border-radius: 14px;
   margin-bottom: 5px;
   width: 550px;
-  text-overflow: ellipsses;
+  max-width: 100%;
+  height: auto;
+  min-height: 33px;
+  overflow-wrap: anywhere;
 
   @media screen and (max-width: 767px) {
     width: 100%; height: auto; min-height: 33px; overflow-wrap: anywhere;
@@ -130,7 +142,7 @@ export const SizesWrapper = styled.div`
 export const SizesContainer = styled.div`
   display: flex;
   justify-content: center;
-  margin-top: 10px;
+  // margin-top: 10px;
   gap: 6px;
 
   @media screen and (max-width: 767px) {
@@ -186,7 +198,7 @@ export const Quantity = styled.div`
   font-weight: 600;
   height: 44px;
   width: 44px;
-  margin-top: 36px;
+  // margin-top: 36px;
 `
 
 export const Button = styled.button`
@@ -201,33 +213,60 @@ export const Button = styled.button`
   height: 44px;
   width: max-width;
   padding: 0 12px;
-  margin-top: 36px;
+  // margin-top: 36px;
 `
 
 export const ListWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  overflow-x: auto;
 `
 
-export const ListItemWrapper = styled.div`
-  display: flex;
-  align-items: end;
-  height: 40px;
-  gap: 10px;
+export const InvoiceTable = styled.table`
+  width: 100%;
+  min-width: 360px;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th, td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .numeric {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
   .price_input {
-    width: 120px;
-    padding: 0 2px;
-  }
-
-  @media screen and (max-width: 767px) {
-    height: auto; flex-wrap: wrap; align-items: center; padding: 6px 0;
+    width: 88px;
+    margin-left: auto;
   }
 `
+
+export const ItemDescription = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+`;
+
+export const ItemAction = styled(Button)`
+  margin-top: 0;
+  height: 32px;
+  padding: 0 6px;
+`;
 
 export const ItemImageCard = styled(ImageCard)`
   width: 40px;
-  height: 100%;
+  height: 40px;
+  flex-shrink: 0;
 `
 
 export const Rate = styled.div`

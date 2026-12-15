@@ -11,7 +11,7 @@ import { findGiftBarcode } from "@/lib/giftPurchases";
 import { denyApiAccess } from "@/lib/sectionAccess";
 import GiftPurchase from "@/models/giftPurchase";
 import { saleCheckTotal } from "@/utils/saleCheck";
-import { arrivalPlatformNames, findArrivalSize, planArrivalSize } from "@/lib/arrivalStock";
+import { findArrivalSize, planArrivalSize } from "@/lib/arrivalStock";
 
 class InsufficientDispatchStock extends Error {}
 class InvalidGiftReturn extends Error {}
@@ -173,7 +173,6 @@ export const POST = async (request) => {
         if (!product && dispatchToRozetka) throw new InsufficientDispatchStock();
         if (!product && isExchange) throw new InvalidExchange(`Товар ${item.code} не знайдено.`);
         if (!product && isArrival) throw new InvalidArrival(`Товар ${item.code} не знайдено.`);
-        const arrivalNotes = [];
 
         // Множитель количества для записи в историю операций
         const multiplier = [OPERATION_TYPE.SALE, OPERATION_TYPE.DECREASE, OPERATION_TYPE.TRANSIT].includes(type) ? -1 : 1;
@@ -275,7 +274,6 @@ export const POST = async (request) => {
                 const balance = Number(transitSize?.q ?? 0) - plan.regular - plan.shortage;
                 if (transitSize) transitSize.q = balance;
                 else sizesAll[shop3].push({ size, q: balance });
-                if (plan.shortage) arrivalNotes.push(`розмір ${size}: склад 3 −${plan.shortage} пар (залишок ${balance})`);
               }
 
               if (plan.online) {
@@ -283,7 +281,6 @@ export const POST = async (request) => {
                 const onlineCatalogSize = findArrivalSize(sizes, size);
                 if (onlineCatalogSize) onlineCatalogSize.q = Number(onlineCatalogSize.q ?? 0) + plan.online;
                 else sizes.push({ size, q: plan.online });
-                arrivalNotes.push(`розмір ${size}: повернення з ${arrivalPlatformNames[plan.source]} · ${plan.online} пар`);
               }
             }
 
@@ -341,7 +338,7 @@ export const POST = async (request) => {
         // Автоматическое формирование красивых лог-комментариев
         let autoComment = item.comment ?? null;
         if (isExchange) autoComment = autoComment ? `Обмін · ${autoComment}` : "Обмін";
-        if (isArrival) autoComment = [String(item.comment ?? "").trim(), ...arrivalNotes].filter(Boolean).join(" · ");
+        if (isArrival) autoComment = String(item.comment ?? "").trim() || null;
         if (isDecrease) autoComment = `${item.comment ?? ''} `.trim();
         
         if (isTransit) {

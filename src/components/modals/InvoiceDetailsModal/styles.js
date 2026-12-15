@@ -26,6 +26,10 @@ export const Container = styled.div`
 `;
 
 export const Content = styled.div`
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
   max-height: 100%;
   overflow-y: auto;
   padding: 16px;
@@ -34,14 +38,30 @@ export const Content = styled.div`
     width: 160px;
     height: 30px;
   }
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 `
+
+export const Controls = styled.div`
+  min-width: 0;
+
+  .invoice-select {
+    width: 100%;
+  }
+`;
+
+export const Positions = styled.div`
+  min-width: 0;
+`;
 export const Flex = styled.div`
   display: flex;
   gap: 10px;
   align-items: center;
 .invoice {
   width: 100px;
-  margin-top: 36px;
+  // margin-top: 36px;
   background: white;
   border-radius: 14px;
 }
@@ -115,5 +135,5 @@ export const ButtonsWrapper = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  justify-content: flex-end;
+  justify-content: flex-start;
 `

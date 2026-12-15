@@ -121,7 +121,7 @@ const ReportsModal = create(({ id, report, shop, photoReport = false, date }) =>
                 </S.SummaryList> : <p>Робочі години не внесено.</p>}
               </S.SummarySection>
               <S.Date className="day-report-date">A{shop}</S.Date>
-              <S.SummarySection>
+              <S.SummarySection style={{ textAlign: "left" }}>
                 <h3>Витрати — {formatMoney(totalExpenses)} грн</h3>
                 {expenses.length ? <S.SummaryList>
                   {expenses.map((expense, index) => <li key={expense._id || index}>

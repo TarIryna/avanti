@@ -48,6 +48,44 @@ const find = (node, type) => {
   return null;
 };
 
+test('invoice search only auto-selects a single match after fresh input', t => {
+  const slots = [];
+  let cursor;
+  let effects;
+  t.mock.method(hooks, 'useRef', initial => slots[cursor++] ??= { current: initial });
+  t.mock.method(hooks, 'useState', initial => {
+    const index = cursor++;
+    if (!(index in slots)) slots[index] = typeof initial === 'function' ? initial() : initial;
+    return [slots[index], value => { slots[index] = value; }];
+  });
+  t.mock.method(hooks, 'useEffect', effect => effects.push(effect));
+  const changes = [];
+  const render = value => {
+    cursor = 0;
+    effects = [];
+    const select = selects.default.render({
+      isInput: true, keyboardNavigation: true, value,
+      searchRef: { current: { matches: () => true } },
+      options: [{ name: '269267 bag', value: 'a' }, { name: '123', value: 'b' }],
+      onChange: id => changes.push(id),
+    });
+    const input = find(select.type(select.props), 'StyledInput');
+    for (const effect of effects.slice(0, -1)) effect(); // Skip document click listener.
+    return input.props;
+  };
+  const typeCode = input => input.onChange({ target: { value: '269267' } });
+  typeCode(render(''));
+  render('');
+  assert.deepEqual(changes, ['a']);
+  render('a').onFocus();
+  // The parent clears the selection and restores focus before the label clears.
+  render('');
+  assert.deepEqual(changes, ['a']);
+  typeCode(render(''));
+  render('');
+  assert.deepEqual(changes, ['a', 'a']);
+});
+
 test('custom selects forward keyboard events and tab order to their focusable control', () => {
   for (const [isInput, type] of [[true, 'StyledInput'], [false, 'StyledSelectButton']]) {
     let handled;

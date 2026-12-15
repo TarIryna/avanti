@@ -42,7 +42,8 @@ export default function InvoicePricesModal({ invoiceId, currentRate, onClose, on
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Не вдалося проставити ціни.");
-      toast.success(`Оновлено цін: ${result.updatedCount}`);
+      if (result.updatedCount) toast.success(`Оновлено цін: ${result.updatedCount}`);
+      else toast("Усі товари накладної вже мають ціну.");
       onApplied();
       onClose();
     } catch (error) {
@@ -61,7 +62,7 @@ export default function InvoicePricesModal({ invoiceId, currentRate, onClose, on
     <ReactModal isOpen style={modalStyles} contentLabel="Проставити ціни" onRequestClose={close} ariaHideApp={false}>
       <Head title="Проставити ціни" close={close} />
       <S.PriceForm onSubmit={apply}>
-        <p>Роздрібні ціни буде розраховано за збереженими позиціями накладної.</p>
+        <p>Роздрібні ціни буде проставлено для збережених позицій накладної без ціни або з ціною 0 грн.</p>
         <Input label="Націнка" inputMode="decimal" isBorder required value={markup} onChange={(event) => setMarkup(event.target.value)} />
         <Input label="Курс долара" inputMode="decimal" isBorder required value={dollarRate} onChange={(event) => setDollarRate(event.target.value)} />
         <Button type="submit" loading={loading}>Проставити</Button>

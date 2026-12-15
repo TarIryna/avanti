@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { verifyPassword } from "@/helpers/verifyPassword";
 import User from "@/models/user";
 import { connectToDB } from "@/utils/database";
+import { baseEmails } from "@/data/emails";
 
 const sessionMaxAge = 400 * 24 * 60 * 60;
 
@@ -69,6 +70,10 @@ export const authOptions = {
           id: dbUser._id.toString(),
         };
       }
+      const email = dbUser?.email?.trim().toLowerCase();
+      session.isBaseStaff = Boolean(email && baseEmails.some(
+        (allowed) => allowed.trim().toLowerCase() === email
+      ));
       return session;
     },
 

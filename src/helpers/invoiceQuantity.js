@@ -1,7 +1,7 @@
 const parseQuantity = (value) => {
   if (value == null || value === "") return null;
   const quantity = Number(value);
-  return Number.isSafeInteger(quantity) && quantity >= 0 ? quantity : null;
+  return Number.isSafeInteger(quantity) ? quantity : null;
 };
 
 export const sumInvoiceSizes = (sizes = []) =>

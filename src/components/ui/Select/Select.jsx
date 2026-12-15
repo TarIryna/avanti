@@ -1,5 +1,5 @@
 'use client';
-import { forwardRef, useState, useEffect, useRef, useMemo } from 'react';
+import { forwardRef, useState, useEffect, useRef, useMemo, useId } from 'react';
 import * as S from './styles';
 import Image from "next/image";
 import CloseIcon from "@/assets/icons/close2.svg";
@@ -11,6 +11,8 @@ const CustomSelect = ({
   placeholder,
   onChange,
   onKeyDown,
+  keyboardNavigation = false,
+  searchRef,
   value: externalValue, // Переименовали внешний проп
   defaultValue,        // Новый проп для дефолтного значения
   isInput,
@@ -36,9 +38,18 @@ const CustomSelect = ({
   const value = isControlled ? externalValue : internalValue;
 
   const [query, setQuery] = useState("");
+  const typedQuery = useRef("");
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
-  const inputRef = useRef(null);
+  const localRef = useRef(null);
+  const inputRef = searchRef ?? localRef;
+  const listId = useId();
+  const activeRef = useRef(null);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  useEffect(() => {
+    if (!isOpen) setActiveIndex(-1);
+    else activeRef.current?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, isOpen]);
 
   // Функция для безопасного обновления значения в обоих режимах
   const triggerChange = (nextValue) => {
@@ -110,14 +121,18 @@ const normalizedOptions = useMemo(() => {
 
   // Автовыбор (работает ТОЛЬКО для одиночного выбора)
   useEffect(() => {
+    // При возврате фокуса после добавления строки ещё может отображаться прошлый товар.
+    if (!isOpen) typedQuery.current = "";
+    if (keyboardNavigation && (!query || typedQuery.current !== query || !inputRef.current?.matches(":focus"))) return;
     if (!isMulti && isInput && isOpen && visibleOptions.length === 1) {
       const singleMatch = visibleOptions[0];
       if (value !== singleMatch.value) {
+        typedQuery.current = "";
         triggerChange(singleMatch.value); // Используем единый триггер
         setIsOpen(false);
       }
     }
-  }, [visibleOptions, isInput, isOpen, value, isMulti]);
+  }, [visibleOptions, isInput, isOpen, value, isMulti, keyboardNavigation, query, inputRef]);
 
   // Закрытие списка при клике вне компонента
   useEffect(() => {
@@ -133,6 +148,8 @@ const normalizedOptions = useMemo(() => {
   // Обработчик ввода текста в инпут
   const onChangeInput = (e) => {
     const inputQuery = e.target.value;
+    typedQuery.current = inputQuery;
+    setActiveIndex(-1);
     setQuery(inputQuery);
     setIsOpen(true);
 
@@ -184,6 +201,23 @@ const normalizedOptions = useMemo(() => {
   const handleKeyDown = (event) => {
     onKeyDown?.(event);
     if (event.key === "Enter" && event.defaultPrevented) setIsOpen(false);
+    if (!keyboardNavigation || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setIsOpen(true);
+      const last = visibleOptions.length - 1;
+      setActiveIndex(index => event.key === "ArrowDown"
+        ? Math.min(index + 1, last)
+        : index < 0 ? last : Math.max(0, index - 1));
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (isOpen && !event.repeat && visibleOptions[activeIndex]) {
+        handleSelectOption(visibleOptions[activeIndex]);
+      }
+    } else if (event.key === "Tab") {
+      setIsOpen(false);
+    }
   };
 
   return (
@@ -208,6 +242,14 @@ const normalizedOptions = useMemo(() => {
         {isInput ? (
           <S.Input
             ref={inputRef}
+            {...(keyboardNavigation && {
+              role: "combobox",
+              "aria-label": label,
+              "aria-expanded": isOpen,
+              "aria-controls": isOpen ? listId : undefined,
+              "aria-activedescendant": isOpen && visibleOptions[activeIndex] ? `${listId}-${activeIndex}` : undefined,
+              autoComplete: "off",
+            })}
             type="text"
             name={name}
             disabled={disabled}
@@ -233,11 +275,18 @@ const normalizedOptions = useMemo(() => {
       </S.SelectWrapper>
 
       {isOpen && !disabled && (
-        <S.OptionsList>
+        <S.OptionsList id={listId} role={keyboardNavigation ? "listbox" : undefined}>
           {visibleOptions.length > 0 ? (
-            visibleOptions.map((item) => (
+            visibleOptions.map((item, index) => (
               <S.Option
                 key={item.value}
+                {...(keyboardNavigation && {
+                  id: `${listId}-${index}`,
+                  role: "option",
+                  "aria-selected": isSelected(item.value),
+                  ref: index === activeIndex ? activeRef : undefined,
+                  "data-active": index === activeIndex || undefined,
+                })}
                 className={isSelected(item.value) ? 'selected' : ''}
                 onClick={() => handleSelectOption(item)}
               >

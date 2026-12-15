@@ -6,7 +6,7 @@ import ReactModal from "../ReactModal";
 import Head from "../components/Head/Head";
 import { getCompanyName } from "@/data/companies";
 import * as S from './styles';
-import { getCurrencyName } from "@/data";
+import { getColorSimple, getCurrencyName, getVendor } from "@/data";
 import { Button, Input, Select } from "@/components/ui"; // Предполагаю, что у вас есть компонент Button
 import toast from "react-hot-toast";
 import InvoiceProduct from "../InvoiceModal/Product";
@@ -32,6 +32,7 @@ const InvoiceModal = create(({ item, id }) => {
   const [pendingAction, setPendingAction] = useState(null);
   const [pricingOpen, setPricingOpen] = useState(false);
   const [list, setList] = useState([])
+  const productSearchRef = useRef(null);
   const [selectedProductId, setSelectedProductId] = useState(""); 
   const [product, setProductState] = useState(null);
 
@@ -59,8 +60,8 @@ const InvoiceModal = create(({ item, id }) => {
       const newArray = list.products.map(i => {
       const newItem = { ...i }; // Создаем копию объекта
        // Безопасно получаем цвет и вендора (если функции вернут ошибку или параметров нет)
-        const colorText = typeof getColorSimple === 'function' && i.color !== undefined ? getColorSimple(i.color) : "";
-        const vendorText = typeof getVendor === 'function' && i.vendor !== undefined ? (getVendor(i.vendor) ?? "") : "";
+        const colorText = getColorSimple(Number(i.color), "ukr") ?? "";
+        const vendorText = getVendor(i.vendor) ?? "";
         newItem.name = `${i.model || ""} ${i.code ?? ""} ${colorText} ${vendorText}`.trim();
         newItem.value = i._id;
         // delete newItem.model;
@@ -79,16 +80,27 @@ const InvoiceModal = create(({ item, id }) => {
   }, [])
 
   const setProductToItems = (id) => {
+  const selectedProduct = list.find((entry) => entry._id === id);
+  if (selectedProduct && invoiceItems.some((entry) => String(entry.productCode) === String(selectedProduct.code))) {
+    toast.error(`Товар ${selectedProduct.code} вже є в накладній. Змініть кількість у наявному рядку.`);
+    setSelectedProductId("");
+    setProductState(null);
+    return;
+  }
   setSelectedProductId(id);
-  setProductState(list.find(i => i._id === id))
+  setProductState(selectedProduct ?? null);
 }
 
 const addItemToInvoice = ({quantity, sizes, price, id}) => {
   const itemData = list.find(item => item._id === id)
+  if (!itemData) return;
   const item = {quantity, sizes, price, total: price * quantity, product: itemData, productCode: itemData.code}
-  setInvoiceItems(prevItems => [...prevItems, item]);
+  setInvoiceItems(prevItems => prevItems.some((entry) => String(entry.productCode) === String(item.productCode))
+    ? prevItems
+    : [...prevItems, item]);
   setProductState(null)
-  setSelectedProductId(""); 
+  setSelectedProductId("");
+  requestAnimationFrame(() => productSearchRef.current?.focus());
 }
 
   // 2. Функция для сохранения изменений на бэкенд
@@ -170,13 +182,15 @@ const updateInvoiceMutation = useMutation({
     });
 
     if (!res.ok) {
-      throw new Error('Ошибка при создании накладной');
+      const result = await res.json().catch(() => null);
+      throw new Error(result?.message || "Не вдалося оновити накладну.");
     }
 
     return res.json();
   },
   onSuccess: (result) => {
     if (result.status === "success") {
+      if (result.priceChanges?.length) toast(result.priceChanges.join("\n"), { duration: 10000 });
       toast.success(`Успешно изменена накладная!`);
       queryClient.invalidateQueries({ queryKey: ['company', item.company] });
       remove();
@@ -194,6 +208,7 @@ const updateInvoiceMutation = useMutation({
         <S.Container>
           <Head close={() => { if (!requestInProgress.current) remove(); }} title="Редагування накладної" />
           <S.Content>
+            <S.Controls>
               <S.Flex>
                 <S.Title>Дата: </S.Title>
                 <Input
@@ -245,15 +260,10 @@ const updateInvoiceMutation = useMutation({
                 </S.Flex>
               )}
 
-              {!!invoiceItems.length && (
-                <InvoiceList
-                  items={invoiceItems} 
-                  setItems={setInvoiceItems} 
-                  rate={rateValue}
-                />
-              )}
                <Select
                   options={list} 
+                  searchRef={productSearchRef}
+                  keyboardNavigation
                   matchSubstring
                   onFocus={() => getList()}
                   label="Товари"
@@ -263,7 +273,7 @@ const updateInvoiceMutation = useMutation({
                   tabIndex={3}
                   value={selectedProductId} 
                />
-               {product && <InvoiceProduct product={product} addToInvoice={addItemToInvoice} setProduct={handleUpdateProduct}/>}
+               {product && <InvoiceProduct key={product.code} product={product} addToInvoice={addItemToInvoice} setProduct={handleUpdateProduct}/>}
 
               <S.ButtonsWrapper>
                 <Button type="button" variant="secondary" onClick={() => setPricingOpen(true)} disabled={Boolean(pendingAction) || !item.items?.length}>
@@ -279,6 +289,12 @@ const updateInvoiceMutation = useMutation({
                   {pendingAction === "save" ? "Збереження..." : "Зберегти зміни"}
                 </Button>
               </S.ButtonsWrapper>
+            </S.Controls>
+            {!!invoiceItems.length && (
+              <S.Positions>
+                <InvoiceList items={invoiceItems} setItems={setInvoiceItems} />
+              </S.Positions>
+            )}
           </S.Content>
         </S.Container>
       </Wrapper>

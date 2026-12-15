@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSizesList, getColorSimple, getVendor } from "@/data";
 import { Select, Input } from "@/components/ui";
 import { sizesGroup } from "@/data";
@@ -14,6 +14,21 @@ const InvoiceProduct = ({ product, addToInvoice, setProduct, isOrder }) => {
     const [sizes, setSizes] = useState(() => getSizesList(product));
     const [quantity, setQuantity] = useState(0);
     const [price, setPrice] = useState(Number(product?.priceOrder?.price ?? null));
+    const priceRef = useRef(null);
+    const addRef = useRef(null);
+
+    useEffect(() => {
+        if (isOrder) return;
+        priceRef.current?.focus();
+        priceRef.current?.select();
+    }, [isOrder, product.code]);
+
+    const handlePriceKeyDown = (event) => {
+        if (isOrder || event.key !== "Enter" || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        addRef.current?.focus();
+    };
 
     const handleAddToInvoice = () => {
         if (!price || !quantity){
@@ -56,7 +71,7 @@ const InvoiceProduct = ({ product, addToInvoice, setProduct, isOrder }) => {
                 // чтобы не сломать отображение (name, value)
                 const formattedProduct = {
                     ...updatedProductFromDB,
-                    name: `${updatedProductFromDB.model || product.model} ${getColorSimple(updatedProductFromDB.color)} ${getVendor(updatedProductFromDB.vendor) ?? ""}`,
+                    name: [updatedProductFromDB.model || product.model, getColorSimple(Number(updatedProductFromDB.color), "ukr"), getVendor(updatedProductFromDB.vendor)].filter(Boolean).join(" "),
                     value: updatedProductFromDB._id
                 };
 
@@ -103,6 +118,8 @@ const InvoiceProduct = ({ product, addToInvoice, setProduct, isOrder }) => {
                 }
                 <Input
                     type="number"
+                    ref={priceRef}
+                    onKeyDown={handlePriceKeyDown}
                     value={price}
                     label="Ціна"
                     className="invoice"
@@ -110,7 +127,14 @@ const InvoiceProduct = ({ product, addToInvoice, setProduct, isOrder }) => {
                     onValueChange={(e) => setPrice(e.target.value)}
                 />
                 <Sizes sizes={sizes} item={product} setSizes={setSizes}/>
-               <S.Button onClick={handleAddToInvoice}>
+               <S.Button
+                   ref={addRef}
+                   type="button"
+                   onKeyDown={(event) => {
+                       if (!isOrder && event.key === "Enter" && event.repeat) event.preventDefault();
+                   }}
+                   onClick={handleAddToInvoice}
+               >
                 {isOrder ? "Добавить в заказ" : "Добавить в накладную"}
                </S.Button>
             </S.Flex>

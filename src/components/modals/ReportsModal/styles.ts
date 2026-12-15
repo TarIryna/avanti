@@ -3,24 +3,24 @@ import styled from "@emotion/styled";
 
 export const Container = styled.div``
 
-export const SummarySection = styled.section`
+export const SummarySection = styled.section` 
   min-width: 0;
-  padding: 12px;
+  padding: 6px 8px;
   border: 1px solid #ddd;
   border-radius: 8px;
   font-size: 14px;
-  h3 { margin-bottom: 8px; font-weight: 600; }
+  h3 { margin-bottom: 4px; font-weight: 600; }
 `;
 
 export const SummaryList = styled.ul`
   display: grid;
-  gap: 8px;
+  gap: 4px;
   li { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
   li > :last-child { flex-shrink: 0; }
 `;
 
 export const ExpenseDetail = styled.div`
-  margin-top: 3px;
+  margin-top: 1px;
   font-size: 12px;
   color: #555;
   overflow-wrap: anywhere;
@@ -87,17 +87,31 @@ export const Operations = styled.div`
 `
 
 export const Table = styled.table`
-      font-size: 12px;
-      width: 100%;
-  
-      th, td {
-      padding: 0 5px;
-      text-align: center;
-      }
-      .cursor {
-      cursor: pointer;
-      }
-  `
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 10px;
+
+  th, td {
+    border: 0;
+    padding: 0 1px;
+    text-align: center;
+  }
+
+  th:not(.day-report-sizes), td:not(.day-report-sizes) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .day-report-sizes {
+    font-size: 12px;
+  }
+
+  @media screen and (max-width: 767px) {
+    min-width: 680px;
+  }
+`;
 export const OperationPhoto = styled.div`
   position: relative;
   width: 72px;

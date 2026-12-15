@@ -8,7 +8,7 @@ import ProductInfo from './ProductInfo/ProductInfo';
 import ProductOperations from './ProductOperations/ProductOperations';
 import ProductInvoices from './ProductInvoices/ProductInvoices';
 import ProductResult from './ProductResult/ProductResult';
-import { OPERATION_TYPE } from '@/constants/constants';
+import toast from 'react-hot-toast';
 
 const ProductViewPage = () => {
     const [productData, setProductData] = useState(null)
@@ -29,22 +29,25 @@ const ProductViewPage = () => {
         console.log(data)
         }
     
-  const onChangeCode = async (e) => {
-    if (e.key !== "Enter") return;
-    // e.preventDefault();
-    const code = watch("code");
-
-  try {
-    const res = await fetch(`/api/product/info/${code}`);
-    const product = await res.json();
-    if (!product){
-      toast.error("Товар не знайдено!")
-      return;
+  const loadProduct = async (code) => {
+    if (!code) return;
+    try {
+      const res = await fetch(`/api/product/info/${encodeURIComponent(code)}`);
+      if (!res.ok) {
+        toast.error(res.status === 404 ? "Товар не знайдено!" : "Не вдалося завантажити товар.");
+        return;
+      }
+      setProductData(await res.json());
+      setList([]);
+    } catch {
+      toast.error("Не вдалося завантажити товар.");
     }
-    setProductData(product);
-  } catch (e) {
-    console.error(e);
-  }
+  };
+
+const onChangeCode = (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  void loadProduct(watch("code").trim());
 };
 
 const onChangeModel = async (e) => {
@@ -67,10 +70,7 @@ const onChangeModel = async (e) => {
   }
 };
 
-const onSetProductFromList = (data) => {
-  setProduct(data)
-  setList([])
-}
+const onSetProductFromList = (data) => loadProduct(data.code);
 
     const getTotalOperations = (operations) => {
       if (!operations) return { totalUAH: 0, totalUSD: 0, totalCount: 0 }
@@ -157,7 +157,7 @@ const onSetProductFromList = (data) => {
               </S.Grid>}
             {!!list?.length && 
             <S.List>
-                {list.map(item => <ShopCard item={item} id={item.code} setProduct={onSetProductFromList} isList shop={shop} type={OPERATION_TYPE.ARRIVAL}/>)}
+                {list.map(item => <ShopCard key={item.code} item={item} setProduct={onSetProductFromList} isList/>)}
              </S.List>}
 
             </section>

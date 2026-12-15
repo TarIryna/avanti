@@ -25,15 +25,27 @@ const InvoiceList = ({ items, setItems }) => {
 
   return (
     <S.ListWrapper>
-      {!!items?.length &&
-        items.map((item) => (
-          <ListItem
-            item={item}
-            updateItems={updateItems}
-            deleteItem={deleteItem}
-            key={item.productCode}
-          />
-        ))}
+      <S.InvoiceTable>
+        <thead>
+          <tr>
+            <th scope="col">Товар</th>
+            <th scope="col" className="numeric">Кількість</th>
+            <th scope="col" className="numeric">Ціна</th>
+            <th scope="col" className="numeric">Сума</th>
+            <th scope="col" aria-label="Дії" />
+          </tr>
+        </thead>
+        <tbody>
+          {[...items].reverse().map((item) => (
+            <ListItem
+              item={item}
+              updateItems={updateItems}
+              deleteItem={deleteItem}
+              key={item.productCode}
+            />
+          ))}
+        </tbody>
+      </S.InvoiceTable>
     </S.ListWrapper>
   );
 };

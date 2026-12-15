@@ -10,14 +10,16 @@ export const GET = async (request, { params }) => {
     return new Response(null, { status: 403 });
   }
 
-  const barcode = params.id;
+  const { id: barcode } = await params;
 
   try {
     await connectToDB();
 
     // 1. Находим сам товар по штрихкоду
     const product = await Product.findOne({
-      barcodes: { $in: [barcode] }
+      code: barcode
+    }) ?? await Product.findOne({
+      barcodes: barcode
     });
 
     // Если товар не найден, сразу отдаем 404

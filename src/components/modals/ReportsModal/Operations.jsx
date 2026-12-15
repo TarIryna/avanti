@@ -22,6 +22,19 @@ const Operations = ({ operations, withPhotos = false }) => {
     <div>
       <S.Title className="day-report-section day-report-operations-title">Операції</S.Title>
       <S.Table className="day-report-operations">
+        <colgroup>
+          {withPhotos && <col style={{ width: 80 }} />}
+          <col style={{ width: "8%" }} />
+          <col style={{ width: "7%" }} />
+          <col style={{ width: "8%" }} />
+          <col span={2} style={{ width: "5%" }} />
+          <col style={{ width: "4%" }} />
+          <col style={{ width: "26%" }} />
+          <col style={{ width: "8%" }} />
+          {!withPhotos && <col style={{ width: "7%" }} />}
+          <col style={{ width: "11%" }} />
+          <col />
+        </colgroup>
         <thead>
           <tr>
             {withPhotos && <th>Фото</th>}
@@ -30,10 +43,10 @@ const Operations = ({ operations, withPhotos = false }) => {
             <th>Модель</th>
             <th>Ціна 1</th>
             <th>Ціна 2</th>
-            <th style={{ width: "1%", whiteSpace: "nowrap" }} aria-label="Кількість">
+            <th aria-label="Кількість">
               <abbr title="Кількість">К-ть</abbr>
             </th>
-            <th style={{ width: "26%" }}>Розмір</th>
+            <th className="day-report-sizes">Розмір</th>
             <th>Ціна продажу</th>
             {!withPhotos && <th>Термінал</th>}
             <th>Телефон клієнта</th>
@@ -43,6 +56,9 @@ const Operations = ({ operations, withPhotos = false }) => {
         
         <tbody>
           {Object.entries(groupedOperations).map(([type, items]) => {
+            const reportItems = withPhotos ? items : [...items].sort((first, second) =>
+              String(first.code ?? "").localeCompare(String(second.code ?? ""), "uk", { numeric: true })
+            );
             // Подсчитываем общее количество пар в текущей группе
             const totalQuantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
             
@@ -56,7 +72,7 @@ const Operations = ({ operations, withPhotos = false }) => {
                 </tr>
 
                 {/* Строки с товарами этой группы */}
-                {items.map((item) => (
+                {reportItems.map((item) => (
                   <tr key={item._id}>
                     {withPhotos && (
                       <td>
@@ -76,7 +92,7 @@ const Operations = ({ operations, withPhotos = false }) => {
                     <td>{item.product?.price2 ?? item.product?.price}</td>
                     <td>{item.product?.price2 ? item.product?.price : ""}</td>
                     <td>{item.quantity}</td>
-                    <td>
+                    <td className="day-report-sizes">
                       {item.size?.map(({ size, q }, index) => (
                         <React.Fragment key={index}>
                           {index > 0 && " "}
@@ -94,7 +110,7 @@ const Operations = ({ operations, withPhotos = false }) => {
                 ))}
 
                 {/* Строка подведения итогов по группе */}
-                {!withPhotos && <tr style={{ fontWeight: 'bold', borderBottom: '2px solid #ccc' }}>
+                {!withPhotos && <tr style={{ fontWeight: 'bold' }}>
                   <td colSpan={5} style={{ textAlign: 'right' }}>Всього пар:</td>
                   <td>{totalQuantity}</td>
                   <td colSpan={5}></td> {/* Пустые ячейки для выравнивания */}

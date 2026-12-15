@@ -9,7 +9,7 @@ import { Wrapper } from "../styles";
 import * as S from "./styles";
 import { getRate, lastSeasonValue, years } from "@/data";
 import { companies } from "@/data/companies";
-import { currencies } from "@/data/currencies";
+import { currencies, getCurrencyName } from "@/data/currencies";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { getVendor, getColorSimple } from "@/data";
@@ -29,6 +29,7 @@ const InvoiceModal = create(({ id, company }) => {
   const submissionId = useRef(null);
   const [product, setProductState] = useState(null);
   const [list, setList] = useState([])
+  const productSearchRef = useRef(null);
   const [selectedProductId, setSelectedProductId] = useState(""); 
   const {show: showRate} = useModal(MODALS.CURRENCY)
     const queryClient = useQueryClient();
@@ -59,6 +60,7 @@ const InvoiceModal = create(({ id, company }) => {
 } = methods;
 
 const currency = watch('currency');
+const invoiceTotal = items.reduce((sum, item) => sum + Number(item.total), 0);
 const year = watch("season");
 const companyData = watch("company");
 
@@ -104,6 +106,7 @@ const addInvoiceMutation = useMutation({
   },
   onSuccess: (result) => {
     if (result.status === "success") {
+      if (result.priceChanges?.length) toast(result.priceChanges.join("\n"), { duration: 10000 });
       toast.success(`Успешно добавлена накладная!`);
       setItems([])
       setList([])  
@@ -151,7 +154,7 @@ const onSubmit = async (data) => {
    data.rate = rateValue;
    data.currency = currencyValue;
    data.items = items;
-   data.total = items.reduce((sum, item) => sum + item.total, 0);
+   data.total = invoiceTotal;
    data.totalUSD = Number((data.total / rateValue).toFixed(2));
    data.date = date
    data.totalQuantity = sumInvoicePairs(items);
@@ -187,7 +190,7 @@ const getList = async () => {
     const newArray = list.products.map(item => {
         const newItem = { ...item }; // Создаем копию объекта
         
-        newItem.name = `${item.model} ${item.code ?? ""} ${getColorSimple(item.color)} ${getVendor(item.vendor) ?? ""}`;   // Записываем значение из model в name (старое name затрется)
+        newItem.name = [item.model, item.code, getColorSimple(Number(item.color), "ukr"), getVendor(item.vendor)].filter(Boolean).join(" ");
         newItem.value = item._id
         // delete newItem.model;        // Удаляем старое поле model
         
@@ -201,17 +204,27 @@ const getList = async () => {
 }
 
 const setProductToItems = (id) => {
+  const selectedProduct = list.find((entry) => entry._id === id);
+  if (selectedProduct && items.some((entry) => String(entry.productCode) === String(selectedProduct.code))) {
+    toast.error(`Товар ${selectedProduct.code} вже є в накладній. Змініть кількість у наявному рядку.`);
+    setSelectedProductId("");
+    setProductState(null);
+    return;
+  }
   setSelectedProductId(id);
-  setProductState(list.find(i => i._id === id))
+  setProductState(selectedProduct ?? null);
 }
 
 const addItemToInvoice = ({quantity, sizes, price, id}) => {
   const itemData = list.find(item => item._id === id)
-  console.log('data', itemData)
+  if (!itemData) return;
   const item = {quantity, sizes, price, total: price * quantity, product: itemData, productCode: itemData.code}
-  setItems(prevItems => [...prevItems, item]);
+  setItems(prevItems => prevItems.some((entry) => String(entry.productCode) === String(item.productCode))
+    ? prevItems
+    : [...prevItems, item]);
   setProductState(null)
-  setSelectedProductId(""); 
+  setSelectedProductId("");
+  requestAnimationFrame(() => productSearchRef.current?.focus());
 }
 
   return (
@@ -296,6 +309,8 @@ const addItemToInvoice = ({quantity, sizes, price, id}) => {
 
                 <Select
                   options={list} 
+                  searchRef={productSearchRef}
+                  keyboardNavigation
                   matchSubstring
                   label="Товари"
                   placeholder="Оберіть товар"
@@ -308,10 +323,13 @@ const addItemToInvoice = ({quantity, sizes, price, id}) => {
                 <Button type="submit" disabled={addInvoiceMutation.isPending}>
                   {addInvoiceMutation.isPending ? "Збереження…" : "Провести"}
                 </Button>
+                <S.InvoiceTotal aria-live="polite">
+                  Разом: {invoiceTotal.toFixed(2)} {getCurrencyName(currencyValue)}
+                </S.InvoiceTotal>
               </S.Form>
             </FormProvider>
+            {product && <InvoiceProduct key={product.code} product={product} addToInvoice={addItemToInvoice} setProduct={handleUpdateProduct}/>}
             {!!items?.length && <InvoiceList items={items} setItems={setItems}/>}
-            {product && <InvoiceProduct product={product} addToInvoice={addItemToInvoice} setProduct={handleUpdateProduct}/>}
           </S.Content>
         </S.ContainerModal>
       </Wrapper>

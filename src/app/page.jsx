@@ -1,4 +1,5 @@
 import Banners from "@/components/Banners/Banners";
+import StaffSectionDialog from "@/components/GeneralProvider/StaffSectionDialog";
 import styles from "./home.module.css";
 
 // --- SEO для страницы ---
@@ -17,6 +18,7 @@ export async function generateMetadata() {
 
 const Home = () => (
   <section className={styles.homePage}>
+    <StaffSectionDialog />
     <div className={styles.home}>
       <header className={styles.intro}>
         <h1>Взуття та аксесуари Avanti</h1>
