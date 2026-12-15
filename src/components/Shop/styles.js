@@ -368,14 +368,26 @@ export const ListRevalue = styled.div`
 
 export const InputWrapper = styled.div`
     position: relative;
-    display: flex;
-    gap: 10px;
-    button {
-        font-size: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px;
+
+    > input {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    > button {
+        white-space: nowrap;
+        overflow-wrap: normal;
+        font-size: 12px;
+        padding-inline: 8px;
     }
 
   @media screen and (max-width: 767px) {
-    flex-wrap: wrap; > input { min-width: 0; width: 100%; } > button { min-height: 36px; }
+    grid-template-columns: minmax(0, 1fr);
+    > button { width: 100%; min-height: 36px; }
   }
 `
 

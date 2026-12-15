@@ -90,7 +90,7 @@ const CheckModal = create(({ id, check, type, resetCheck }) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     });
-    const result = await res.json();
+    const result = await res.json().catch(() => null);
     if (!res.ok || !result?.success) throw new Error(result?.error || 'Не вдалося зберегти операцію');
     return result;
   };

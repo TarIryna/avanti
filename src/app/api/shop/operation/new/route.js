@@ -1,7 +1,9 @@
+import { recordSale } from "@/lib/opening";
 import { OPERATION_TYPE } from "@/constants/constants";
 import Operation from "@/models/operation";
 import Product from "@/models/product";
-import Rate from "@/models/rate";
+import { saleRate } from "@/lib/uahRates";
+import { saleUSD } from "@/lib/salesResults";
 import Label from "@/models/label";
 import Barcodes from "@/models/barcodes";
 import { connectToDB } from "@/utils/database";
@@ -58,7 +60,8 @@ export const POST = async (request) => {
       if (!["1", "2", "3"].includes(shopKey) || typeof exchangeId !== "string" ||
         !/^[a-f0-9]{24}$/.test(exchangeId) || !Array.isArray(items) ||
         items.some((item) => !item || ![OPERATION_TYPE.SALE, OPERATION_TYPE.RETURN].includes(item.type) ||
-          !Number.isSafeInteger(Number(item.code)) || Number(item.code) <= 0 ||
+          !(Number.isSafeInteger(item.code) && item.code > 0 ||
+            typeof item.code === "string" && /^[\p{L}\d]+$/u.test(item.code) && !/^0+$/.test(item.code)) ||
           isGiftProduct(item.code) || item.giftBarcode != null ||
           !Number.isSafeInteger(Math.round(item.salePrice * 100)) || item.salePrice < 0 ||
           item.salePrice !== Math.round(item.salePrice * 100) / 100 ||
@@ -110,8 +113,12 @@ export const POST = async (request) => {
       }
     };
     const isRozetkaDispatch = (item) => isDecrease && Number(item.destination) === 4 && shopKey !== "4";
-    const lastRate = await Rate.findOne().sort({ timestamp: -1 });
-    const rate = lastRate?.rate ?? 45;
+    const createdAt = new Date();
+    const needsRate = isExchange || (isSalePrice && giftReturns.length < items.length);
+    const rate = needsRate ? await saleRate(createdAt) : null;
+    if (needsRate && !rate) {
+      return Response.json({ error: "Відсутній курс UAH/USD на момент продажу." }, { status: 409 });
+    }
     
     const operationId = isExchange ? `exchange_${exchangeId}` : `op_${Date.now()}`;
 
@@ -178,6 +185,7 @@ export const POST = async (request) => {
         const multiplier = [OPERATION_TYPE.SALE, OPERATION_TYPE.DECREASE, OPERATION_TYPE.TRANSIT].includes(type) ? -1 : 1;
         const currentQuantity = (item.quantity ?? 1) * multiplier;
 
+        const totalUSD = isSale || isReturn ? saleUSD(item.salePrice, currentQuantity, rate) : undefined;
         if (product) {
           const sizesAll = product.get("sizes_all");
           const sizes = product.get("sizes");
@@ -310,14 +318,8 @@ export const POST = async (request) => {
           }
 
           // --- 3. ФИКСАЦИЯ АНАЛИТИКИ (POP / RES) ---
-          if (isSale) {
-            product.pop = (product.pop || 0) + (item.quantity || 1);
-            product.res = Number((product.res || 0) + (item.salePrice / rate)).toFixed(2);
-          }
-          
-          if (isReturn) {
-            product.pop = Math.max(0, (product.pop || 0) - (item.quantity || 1));
-            product.res = Number((product.res || 0) - (item.salePrice / rate)).toFixed(2);
+          if (isSale || isReturn) {
+            recordSale(product, shop, currentQuantity, totalUSD, createdAt);
           }
 
           //---5 Сортировка всех массивов для идеального порядка в базе данных
@@ -360,6 +362,7 @@ export const POST = async (request) => {
           size: item.size,
           code: item.code,
           quantity: currentQuantity,
+          createdAt, totalUSD, rate: totalUSD == null ? undefined : rate,
           terminal: isExchange ? terminalPart / item.quantity : terminalPart / (-1 * currentQuantity || 1),
           operationId: isExchange ? `${operationId}_${type}` : operationId,
           sourceOperationId: item.sourceOperationId,
@@ -391,7 +394,7 @@ export const POST = async (request) => {
         }
         await Operation.insertMany(operations, { session });
       });
-    } else if (isArrival || giftReturns.length || items.some(isRozetkaDispatch)) {
+    } else {
       await db.connection.transaction(async (session) => {
         if (isArrival) await checkArrivalTransfers(session);
         const operations = [];
@@ -413,9 +416,6 @@ export const POST = async (request) => {
           })), { session });
         }
       });
-    } else {
-      const operations = await Promise.all(items.map((item) => processItem(item)));
-      await Operation.insertMany(operations);
     }
     return new Response(JSON.stringify({ success: true }), { status: 201 });
 
@@ -430,7 +430,7 @@ export const POST = async (request) => {
       return Response.json({ success: false, error: "Недостатньо пар для списання на Rozetka." }, { status: 409 });
     }
     console.error("POST /api/operation error:", error);
-    return new Response("Failed to create operations", { status: 500 });
+    return Response.json({ success: false, error: "Не вдалося зберегти операцію." }, { status: 500 });
   }
 };
 

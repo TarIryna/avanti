@@ -24,6 +24,7 @@ const ProductResultsPage = () => {
         <S.MenuList>
                  <S.MenuShopButton onClick={() => router.push(`/base/results/liders`)}>Лидеры продаж</S.MenuShopButton>
                  <S.MenuShopButton onClick={() => router.push(`/base/results/companies`)}>Результаты по поставщикам</S.MenuShopButton>
+                 <S.MenuShopButton onClick={() => router.push("/base/results/audit")}>Сверка по товарам</S.MenuShopButton>
         </S.MenuList>
         </>
       ) : ( 

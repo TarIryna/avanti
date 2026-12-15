@@ -1,3 +1,4 @@
+import { isLive } from "@/lib/opening";
 import Product from "@/models/product";
 import { operationUsdCents } from "@/helpers/companyBalance";
 
@@ -82,12 +83,22 @@ export function applyInvoiceChange(product, before, after, previous, invoice) {
     adjustSizes(product.sizes_all["3"], changes, product.code);
     adjustSizes(product.sizes, changes, product.code);
     const delta = (after?.quantity ?? 0) - (before?.quantity ?? 0);
-    product.totalCount = (product.totalCount ?? 0) + delta;
     product.totalGot = (product.totalGot ?? 0) + delta;
-    // Product.pre("validate") derives total for each shop.
+    // The Product hook updates both stock counters.
     product.markModified("sizes_all");
   }
 
+  if (isLive()) {
+    const cost = (doc, line) => {
+      if (!line) return 0;
+      const cents = operationUsdCents(line.price * line.quantity, doc.currency, null, doc.rate);
+      if (cents === null) throw new InvoiceStockError("Перевірте курс накладної.");
+      return cents;
+    };
+    product.start = (Math.round((product.start ?? 0) * 100)
+      + cost(invoice, after) - cost(previous, before)) / 100;
+    return;
+  }
   if (!after || after.quantity < 0) return;
   const cents = unitCents(invoice, after);
   if (!(cents > 0)) throw new InvoiceStockError(`Перевірте курс та ціну товару ${product.code}.`);

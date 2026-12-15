@@ -1,9 +1,11 @@
+import { getUahRates } from "@/lib/uahRates";
+import { getSalesTotals } from "@/lib/salesResults";
 import { baseEmails } from "@/data/emails";
 import { getSectionAccess } from "@/lib/sectionAccess";
 import { connectToDB } from "@/utils/database"; // Замените на ваш путь к БД
 import Product from "@/models/product";         // Замените на ваш путь к моделям
 import Invoice from "@/models/invoice";
-import Operation from "@/models/operation";
+import Operation, { operationCodes } from "@/models/operation";
 
 export const GET = async (request, { params }) => {
   if (await getSectionAccess(baseEmails) !== "allowed") {
@@ -35,13 +37,14 @@ export const GET = async (request, { params }) => {
     const productAccessCode = product.code; 
 
     // 2. Запускаем параллельный поиск в других коллекциях для скорости (через Promise.all)
-const [invoicesData, operations] = await Promise.all([
+const [invoicesData, operations, rates] = await Promise.all([
   Invoice.find({ "items.productCode": String(productAccessCode) })
     .sort({ date: -1 })
     .lean(), // 1. Добавляем .lean(), чтобы получить чистые JS-объекты
 
-  Operation.find({ code: Number(productAccessCode) })
-    .sort({ createdAt: -1 })
+  Operation.find({ code: { $in: operationCodes(productAccessCode) } })
+    .sort({ createdAt: -1 }).lean(),
+  getUahRates(),
 ]);
 
 // 2. Фильтруем массив items в каждом инвойсе
@@ -50,10 +53,11 @@ const invoices = invoicesData.map(invoice => ({
   items: invoice.items.filter(item => item.productCode === String(productAccessCode))
 }));
 
-console.log('operations', operations)
+    const totals = getSalesTotals(operations, rates);
     // 3. Формируем единый упорядоченный ответ
     const responseData = {
       product,
+      totals,
       invoices,
       operations
     };

@@ -72,21 +72,6 @@ const onChangeModel = async (e) => {
 
 const onSetProductFromList = (data) => loadProduct(data.code);
 
-    const getTotalOperations = (operations) => {
-      if (!operations) return { totalUAH: 0, totalUSD: 0, totalCount: 0 }
-      return operations.reduce((acc, operation) => {
-      const isSalePrice = !!operation.salePrice
-      const totalLocal = isSalePrice ? operation.salePrice : 0;
-      const rate = operation.rate || 45;
-      const totalUSD = isSalePrice ? (totalLocal / rate) : 0;
-      const totalCount = isSalePrice ? operation.quantity : 0;
-      acc.totalUAH += totalLocal;
-      acc.totalUSD += totalUSD;
-      acc.totalCount += totalCount;
-      return acc;
-  }, { totalUAH: 0, totalUSD: 0, totalCount: 0 });
-}
-
   const getTotalInvoices = (invoices) => {
     if (!invoices) return { byCurrency: {}, totalUSD: 0, totalCount: 0 }
     return invoices.reduce((acc, invoice) => {
@@ -152,7 +137,7 @@ const onSetProductFromList = (data) => loadProduct(data.code);
               </S.Wrapper>}
               {!!productData && <ProductResult product={productData.product}/>}
               {!!productData && <S.Grid>
-                  <ProductOperations operations={productData.operations ?? []} total={getTotalOperations(productData.operations)}/>
+                  <ProductOperations operations={productData.operations ?? []} total={productData.totals}/>
                   <ProductInvoices invoices={productData.invoices ?? []} code={productData?.product?.code} total={getTotalInvoices(productData.invoices)}/>
               </S.Grid>}
             {!!list?.length && 

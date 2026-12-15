@@ -1,3 +1,6 @@
+import { recordSale } from "../src/lib/opening.js";
+import { saleUSD } from "../src/lib/salesResults.js";
+const saleMocks = { recordSale, saleUSD, saleRate: async () => 45, denyApiAccess: async () => null, shopEmails: [] };
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -66,15 +69,14 @@ test('exchange applies client discounts while preserving an explicit receipt pri
 test('sale API saves the discount comment and recalculated client, price and terminal allocation', async () => {
   let saved;
   const document = {
-    _id: 'product-id', sizes: [{ size: '36', q: 3 }], sizes_all: { 1: [{ size: '36', q: 3 }] },
+    _id: 'product-id', $locals: {}, total: [], sizes: [{ size: '36', q: 3 }], sizes_all: { 1: [{ size: '36', q: 3 }] },
     get(key) { return this[key]; }, markModified() {}, async save() {},
   };
   const check = changeSaleClient({ client: null, items: [priceSaleItem({ ...item, comment: 'Display pair' }, null, 50)] }, { phone: '111', discount: 10 });
   const constants = await import(asModule(await readFile(new URL('../src/constants/constants.js', import.meta.url), 'utf8')));
   const context = {
-    ...constants, Response, console, connectToDB: async () => {},
-    Product: { findOne: async () => document },
-    Rate: { findOne: () => ({ sort: async () => ({ rate: 45 }) }) },
+    ...constants, ...saleMocks, Response, console, connectToDB: async () => ({ connection: { transaction: run => run({}) } }),
+    Product: { findOne: () => ({ session: async () => document }) },
     Operation: { insertMany: async operations => { saved = operations; } },
   };
   vm.createContext(context);
@@ -87,6 +89,8 @@ test('sale API saves the discount comment and recalculated client, price and ter
   assert.equal(saved[0].salePrice, 850);
   assert.equal(saved[0].quantity, -2);
   assert.equal(saved[0].terminal, 250);
+  assert.equal(saved[0].totalUSD, 37.78);
+  assert.equal(saved[0].rate, 45);
 });
 
 test('exchange saves both movements once and applies terminal payment to the net refund', async () => {
@@ -94,14 +98,14 @@ test('exchange saves both movements once and applies terminal payment to the net
   const { SALE, RETURN } = constants.OPERATION_TYPE;
   const session = {};
   const document = {
-    _id: 'product-id', sizes: [{ size: '36', q: 0 }], sizes_all: { 1: [{ size: '36', q: 0 }] },
+    _id: 'product-id', $locals: {}, total: [], sizes: [{ size: '36', q: 0 }], sizes_all: { 1: [{ size: '36', q: 0 }] },
     get(key) { return this[key]; }, markModified() {},
     async save(options) { assert.equal(options.session, session); },
   };
   let saved = [];
   let writes = 0;
   const context = vm.createContext({
-    ...constants, Response, console, saleCheckTotal, shopEmails: [],
+    ...constants, ...saleMocks, Response, console, saleCheckTotal, shopEmails: [],
     isGiftProduct: () => false,
     getSectionAccess: async () => 'allowed',
     connectToDB: async () => ({ connection: { transaction: (run) => run(session) } }),
@@ -109,7 +113,6 @@ test('exchange saves both movements once and applies terminal payment to the net
       assert.equal(active, session);
       return document;
     } }) },
-    Rate: { findOne: () => ({ sort: async () => ({ rate: 45 }) }) },
     Operation: {
       exists: ({ _id }) => ({ session: async () => saved.some((entry) => entry._id === _id) }),
       insertMany: async (operations, options) => {

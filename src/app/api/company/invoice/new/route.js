@@ -20,6 +20,8 @@ export async function POST(request) {
     }
     submissionId = id;
     if (submissionId) body._id = submissionId;
+    delete body.openingInvoice;
+    delete body.createdAt;
     body.totalQuantity = sumInvoicePairs(body.items);
 
     const db = await connectToDB();

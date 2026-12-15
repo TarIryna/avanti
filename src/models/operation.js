@@ -1,4 +1,12 @@
-import { Schema, model, models } from "mongoose";
+import mongoose from "mongoose";
+const { Schema, model, models } = mongoose;
+
+// Keep the original numeric representation for existing numeric SKUs.
+export function operationCodes(code) {
+  const text = String(code);
+  const number = Number(text);
+  return Number.isSafeInteger(number) && String(number) === text ? [number, text] : [text];
+}
 
 const OperationSchema = new Schema(
   {
@@ -22,8 +30,14 @@ const OperationSchema = new Schema(
           type: Object
         },
     code: {
-        type: Number,
-        },
+      type: Schema.Types.Mixed,
+      set(value) {
+        if (this instanceof mongoose.Query || typeof value !== "string") return value;
+        return operationCodes(value)[0];
+      },
+      validate: value => Number.isSafeInteger(value) ||
+        (typeof value === "string" && value.trim().length > 0),
+    },
     quantity: {
           type: Number,
           default: 1,
@@ -57,6 +71,7 @@ const OperationSchema = new Schema(
     destination: {
       type: Number
     },
+    totalUSD: Number,
     rate: {
       type: Number
     },
@@ -65,6 +80,11 @@ const OperationSchema = new Schema(
     timestamps: true, // ✅ это нужно ставить здесь, во втором аргументе
   }
 );
+
+// Next.js can reload this module while Mongoose retains the old numeric schema.
+if (models.Operation?.schema.path("code")?.instance === "Number") {
+  mongoose.deleteModel("Operation");
+}
 
 const Operation = models.Operation || model("Operation", OperationSchema);
 export default Operation;

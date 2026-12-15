@@ -1,9 +1,11 @@
+import { recordSale as applyProductSale } from "@/lib/opening";
 import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import { OPERATION_TYPE } from "@/constants/constants";
 import Operation from "@/models/operation";
 import Product from "@/models/product";
-import Rate from "@/models/rate";
+import { saleRate } from "@/lib/uahRates";
+import { saleUSD } from "@/lib/salesResults";
 
 const shop = 4;
 
@@ -31,7 +33,7 @@ function productSizes(product, stockShop) {
 export async function inspectSales(orders, selections = {}, session = null, stockShop = shop) {
   const codes = [...new Set(orders.flatMap((order) => order.items.flatMap(candidateCodes)))];
   const products = await Product.find({ code: { $in: codes } })
-    .select("code images small_image sizes sizes_all pop res").session(session);
+    .select("code images small_image sizes sizes_all total totalCount pop res").session(session);
   const byCode = new Map(products.map((product) => [product.code, product]));
 
   return orders.map((order) => {
@@ -92,7 +94,9 @@ export async function recordSale(order, selections, previouslyRecorded) {
 
       const [check] = await inspectSales([order], selections, session);
       if (!check.ready) throw new SaleConflict("Звірте артикули, розміри й залишки в транзиті.");
-      const rate = (await Rate.findOne().sort({ timestamp: -1 }).session(session))?.rate ?? 45;
+      const createdAt = new Date();
+      const rate = await saleRate(createdAt, session);
+      if (!rate) throw new SaleConflict("Відсутній курс UAH/USD на момент продажу.");
       const products = new Set();
       const operations = [];
       for (const { item, product, size } of check.lines) {
@@ -104,13 +108,13 @@ export async function recordSale(order, selections, previouslyRecorded) {
           remaining -= take;
         }
         product.markModified("sizes_all");
-        product.pop = Number(product.pop ?? 0) + item.quantity;
-        product.res = Number((Number(product.res ?? 0) + item.unitPrice * item.quantity / rate).toFixed(2));
+        const totalUSD = saleUSD(item.unitPrice, item.quantity, rate);
+        applyProductSale(product, shop, -item.quantity, totalUSD, createdAt);
         products.add(product);
         operations.push({
           product: product._id, code: product.code, image: product.images?.[0] ?? "",
           size: [{ size, q: item.quantity }], quantity: -item.quantity, salePrice: item.unitPrice,
-          type: OPERATION_TYPE.SALE, shop, operationId, orderSource: "rozetka",
+          createdAt, rate, totalUSD, type: OPERATION_TYPE.SALE, shop, operationId, orderSource: "rozetka",
           externalOrderId: order.id, comment: `Rozetka № ${order.id}`,
         });
       }

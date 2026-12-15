@@ -77,6 +77,7 @@ export const PUT = async (request) => {
     }
 
     if (sizes_all !== undefined) {
+      product.$locals.manualSizes = true;
       product.sizes = applyDefectStockChange(product.sizes || [], product.sizes_all, sizes_all);
       product.markModified("sizes");
       product.sizes_all = sizes_all;

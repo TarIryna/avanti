@@ -14,9 +14,7 @@ const ProductResult = ({ product }) => {
   const revenue = asNumber(product.res);
   const totalGot = asNumber(product.totalGot);
   const sold = asNumber(product.pop);
-  const result = Number.isFinite(Number(product.activityResult))
-    ? Number(product.activityResult)
-    : revenue - start;
+  const result = revenue - start;
   const sellThrough = totalGot ? (sold / totalGot) * 100 : 0;
   const profitability = start ? (result / start) * 100 : 0;
   const image = product.small_image || product.images?.[0];

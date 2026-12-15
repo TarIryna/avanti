@@ -1,4 +1,7 @@
-import { model, models, Schema } from "mongoose";
+import { ensureOpening } from "../lib/openingSnapshot.js";
+import { shopCounts, applyMovement } from "../lib/opening.js";
+import mongoose from "mongoose";
+const { model, models, Schema } = mongoose;
 
 const ProductSchema = new Schema(
   {
@@ -83,17 +86,31 @@ const ProductSchema = new Schema(
   { versionKey: false, timestamps: true, collection: "products" } // ← обязательно
 );
 
-// Keep per-shop totals in sync for every document save that changes stock.
+ProductSchema.pre("save", async function () {
+  await ensureOpening(this.constructor.db);
+});
+ProductSchema.pre(["findOneAndUpdate", "deleteOne", "updateOne"], async function () {
+  await ensureOpening(this.model.db);
+});
+
+function rememberStock(doc) {
+  delete doc.$locals.saleMovement;
+  delete doc.$locals.manualSizes;
+  doc.$locals.stock = shopCounts(doc.sizes_all);
+}
+ProductSchema.post("init", rememberStock);
+ProductSchema.post("save", rememberStock);
+
 ProductSchema.pre("validate", function () {
   if (!this.isModified("sizes_all")) return;
-
-  this.total = Object.entries(this.sizes_all || {}).map(([shop, sizes]) => ({
-    shop: Number(shop),
-    q: (Array.isArray(sizes) ? sizes : []).reduce((sum, item) => {
-      const quantity = Number(item.q);
-      return sum + (Number.isFinite(quantity) ? quantity : 0);
-    }, 0),
-  }));
+  const current = shopCounts(this.sizes_all);
+  if (this.isNew) {
+    if (!this.total.length) this.total = Array.from(current, ([shop, q]) => ({ shop, q }));
+    this.totalCount ??= this.total.reduce((sum, row) => sum + row.q, 0);
+  } else if (!this.$locals.manualSizes) {
+    if (!this.$locals.saleMovement) applyMovement(this, this.$locals.stock, current);
+    this.$locals.stock = current;
+  }
 });
 
 const Product = models.Product || model("Product", ProductSchema);

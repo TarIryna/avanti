@@ -17,6 +17,7 @@ const InvoiceSchema = new Schema(
   {
     company: { type: Number, required: true },
     items: [ItemSchema],
+    openingInvoice: { type: Schema.Types.Mixed, select: false },
     rate: Number ,
     currency: Number,
     total: Number,

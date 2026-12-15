@@ -41,7 +41,7 @@ const ProductOperations = ({operations, total}) => {
                        <td>{item.clientPhone ?? ""}</td>
                        <td>{item.quantity}</td>
                        <td>{sizes(item.size)}</td>
-                       <td>{item.salePrice ?? ""}</td>
+                       <td>{item.salePrice == null ? "" : (item.salePrice * Math.abs(item.quantity ?? 1)).toFixed(2)}</td>
                        <td>{item.type === OPERATION_TYPE.SALE || item.type === OPERATION_TYPE.RETURN ? item.terminal : ""}</td>
                        <td>{getStaffName(item.staff)}</td>
                        <td>{getDestinationName(item.destination)}</td>
@@ -52,7 +52,7 @@ const ProductOperations = ({operations, total}) => {
                </S.Table>
                <div>
                <S.Line/>
-               <S.Title>{`Всього від продажу: ${total.totalUAH.toFixed(2)} грн. = ${total.totalUSD.toFixed(2)}$`}</S.Title>
+               <S.Title>{`Всього від продажу: ${total.totalUAH.toFixed(2)} грн. = ${total.totalUSD === null ? "—" : total.totalUSD.toFixed(2) + "$"}`}</S.Title>
               </div>
         </S.Wrapper>
     )

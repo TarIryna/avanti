@@ -1,3 +1,4 @@
+import { isLive, openingDate } from "@/lib/opening";
 import { denyApiAccess } from "@/lib/sectionAccess";
 import { NextResponse } from "next/server";
 import { connectToDB } from "@/utils/database";
@@ -40,9 +41,12 @@ export async function PUT(req) {
     const db = await connectToDB();
     let invoice, priceChanges;
     await db.connection.transaction(async session => {
-      invoice = await Invoice.findById(invoiceId).session(session);
+      invoice = await Invoice.findById(invoiceId).select("+openingInvoice").session(session);
       if (!invoice) return;
       const previous = invoice.toObject();
+      if (isLive() && !(previous.createdAt >= openingDate) && !previous.openingInvoice) {
+        invoice.openingInvoice = { items: previous.items, currency: previous.currency, rate: previous.rate };
+      }
       invoice.set({
         items, total, totalUSD, rate: rate ?? invoice.rate,
         totalQuantity: sumInvoicePairs(items),

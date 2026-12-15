@@ -100,6 +100,7 @@ test("electronic payment and redemption are independent of products, including l
   const context = vm.createContext({
     ...gifts, ...crypto, OPERATION_TYPE, Response, console,
     connectToDB: async () => db,
+    denyApiAccess: async () => allowed ? null : new Response(null, { status: 403 }),
     getSectionAccess: async () => allowed ? "allowed" : "forbidden",
     shopEmails: [],
     GiftPurchase: {
