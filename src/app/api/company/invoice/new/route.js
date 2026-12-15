@@ -17,7 +17,7 @@ export async function POST(request) {
     }
     if (!Array.isArray(body.items) || !body.items.length) {
       return Response.json({ message: "Додайте товари до накладної." }, { status: 400 });
-    },
+    }
     submissionId = id;
     if (submissionId) body._id = submissionId;
     body.totalQuantity = sumInvoicePairs(body.items);
