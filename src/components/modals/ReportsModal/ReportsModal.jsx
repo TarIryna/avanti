@@ -1,5 +1,5 @@
 import { create, useModal } from "@ebay/nice-modal-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import ReactModal from "react-modal";
 import { Wrapper } from "../styles";
 import * as S from "./styles";
@@ -10,8 +10,12 @@ import { getStaffName } from '@/data/staff';
 import { spendings as spendingTypes } from '@/data/spendings';
 import { daySpendingSummary } from '@/helpers/daySpendingSummary';
 
-const ReportsModal = create(({ id, report, shop, photoReport = false, date }) => {
+const ReportsModal = create(({ id, report: initialReport, shop, photoReport = false, date }) => {
  const modal = useModal(id);
+ const [report, setReport] = useState(initialReport);
+ const updateTerminal = (id, terminal) => setReport(current => ({
+   ...current, operations: current.operations.map(row => row._id === id ? { ...row, terminal } : row),
+ }));
  const reportRef = useRef(null);
 
  const today = date ? new Date(`${date}T12:00:00Z`) : new Date();
@@ -135,9 +139,9 @@ const ReportsModal = create(({ id, report, shop, photoReport = false, date }) =>
                 </S.SummaryList> : <p>Витрат немає.</p>}
               </S.SummarySection>
               <S.RightBlock className="day-report-totals">
-                <S.TitleText>{totalSum}</S.TitleText>
-                <S.TitleText>{totalTerminal}</S.TitleText>
-                <S.TitleText>{totalSum - totalTerminal}</S.TitleText>
+                <S.TitleText>Усього {formatMoney(totalSum)}</S.TitleText>
+                <S.TitleText>Термінал {formatMoney(totalTerminal)}</S.TitleText>
+                <S.TitleText>Готівка {formatMoney(totalSum - totalTerminal)}</S.TitleText>
               </S.RightBlock>
               <S.RightBlock className="day-report-totals">
                 <S.TitleText>{totalBefore}</S.TitleText>
@@ -147,7 +151,7 @@ const ReportsModal = create(({ id, report, shop, photoReport = false, date }) =>
             </S.TitleBlock>
 
             {!!report.operations?.length && <S.Operations>
-                 <Operations operations={report.operations}/>
+                 <Operations operations={report.operations} shop={shop} onPayment={updateTerminal}/>
             </S.Operations>}
           </div>
           </>

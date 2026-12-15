@@ -1,9 +1,53 @@
+import { editablePayment, lineTerminal, splitPayment } from "@/helpers/dayPayment";
 import * as S from './styles'
 import React from 'react';
 import { getOperationName, getVendor } from '@/data';
 import ImageWrapper from "@/components/Product/ImageWrapper";
 
-const Operations = ({ operations, withPhotos = false }) => {
+function PaymentEditor({ row, shop, onPayment, close }) {
+  const [amount, setAmount] = React.useState(String(lineTerminal(row)));
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState("");
+  const split = splitPayment(row, amount);
+  async function save(event) {
+    event.preventDefault();
+    if (!split || saving) return;
+    setSaving(true);
+    try {
+      const response = await fetch("/api/shop/day/" + encodeURIComponent(shop), {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: row._id, previous: row.terminal ?? 0, amount }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error || "Не вдалося зберегти оплату");
+        return;
+      }
+      onPayment(row._id, result.terminal);
+      close();
+    } catch {
+      setError("Не вдалося зберегти оплату. Перевірте звіт повторно.");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return <tr className="payment-editor"><td colSpan={11}>
+    <S.PaymentForm onSubmit={save}>
+      <label>Термінал за {Math.abs(row.quantity)} шт., грн
+        <input autoFocus inputMode="decimal" value={amount} disabled={saving}
+          onFocus={e => e.target.select()} onChange={e => { setAmount(e.target.value); setError(""); }} />
+      </label>
+      <span aria-live="polite">{split ? "Готівка " + split.cash.toFixed(2) + " грн" :
+        "Введіть від 0 до " + (row.salePrice * Math.abs(row.quantity)).toFixed(2) + " грн"}</span>
+      <button type="submit" disabled={!split || saving}>Зберегти</button>
+      <button type="button" disabled={saving} onClick={close}>Скасувати</button>
+      {error && <span role="alert">{error}</span>}
+    </S.PaymentForm>
+  </td></tr>;
+}
+
+const Operations = ({ operations, withPhotos = false, shop, onPayment }) => {
+  const [editing, setEditing] = React.useState(null);
   if (!operations || !Array.isArray(operations) || !operations.length) {
     return <div>Нема списку операцій</div>;
   }
@@ -73,7 +117,8 @@ const Operations = ({ operations, withPhotos = false }) => {
 
                 {/* Строки с товарами этой группы */}
                 {reportItems.map((item) => (
-                  <tr key={item._id}>
+                  <React.Fragment key={item._id}>
+                  <tr>
                     {withPhotos && (
                       <td>
                         <S.OperationPhoto>
@@ -93,20 +138,28 @@ const Operations = ({ operations, withPhotos = false }) => {
                     <td>{item.product?.price2 ? item.product?.price : ""}</td>
                     <td>{item.quantity}</td>
                     <td className="day-report-sizes">
-                      {item.size?.map(({ size, q }, index) => (
+                      {item.size?.filter(({ size }) => withPhotos || !/^один\s+розмір$/iu.test(String(size).trim()))
+                        .map(({ size, q }, index, sizes) => (
                         <React.Fragment key={index}>
                           {index > 0 && " "}
                           <span style={{ whiteSpace: "nowrap" }}>
-                            {size}-{q}{index < item.size.length - 1 && ","}
+                            {size}-{q}{index < sizes.length - 1 && ","}
                           </span>
                         </React.Fragment>
                       ))}
                     </td>
                     <td>{item.salePrice}</td>
-                    {!withPhotos && <td>{item.terminal}</td>}
+                    {!withPhotos && <td>{onPayment && editablePayment(item) ?
+                      <S.PaymentButton type="button" title="Змінити суму термінала за весь рядок"
+                        disabled={!!editing} onClick={() => setEditing(item._id)}>
+                        {lineTerminal(item).toFixed(2)}<span className="payment-pencil"> ✎</span>
+                      </S.PaymentButton> : lineTerminal(item)}</td>}
                     <td style={{ whiteSpace: "nowrap" }}>{item.clientPhone || "—"}</td>
                     <td>{item.comment}</td>
                   </tr>
+                  {editing === item._id && <PaymentEditor row={item} shop={shop}
+                    onPayment={onPayment} close={() => setEditing(null)} />}
+                  </React.Fragment>
                 ))}
 
                 {/* Строка подведения итогов по группе */}

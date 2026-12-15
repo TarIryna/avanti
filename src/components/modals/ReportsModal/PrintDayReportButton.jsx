@@ -3,11 +3,14 @@
 import { Button } from "@/components/ui";
 
 const printStyles = `
+  .payment-editor, .payment-pencil { display: none; }
+  .day-report-operations button { border: 0; padding: 0; font: inherit; background: transparent; color: inherit; }
   @page { size: A5 landscape; margin: 10mm; }
   * { box-sizing: border-box; }
   body { margin: 0; color: #000; }
   .day-report-print-content {
-    padding: 5mm;
+    padding: 3mm;
+    line-height: 1.15;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
@@ -16,23 +19,22 @@ const printStyles = `
   .day-report-heading { font-size: 16px; font-weight: bold; margin-bottom: 2mm; }
   .day-report-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2mm; margin-bottom: 2mm; }
   .day-report-summary > div > span { display: block; font-size: 11px; }
-  .day-report-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 2mm; margin-bottom: 2mm; text-align: center; }
-  .day-report-date { font-size: 22px; font-weight: 600; white-space: nowrap; }
-  .day-report-modal-header section { min-width: 0; padding: 0.75mm 1.25mm; border: 1px solid #ddd; border-radius: 8px; font-size: 11px; line-height: 1.2; overflow-wrap: anywhere; }
-  .day-report-modal-header h3 { font-size: inherit; font-weight: 600; margin-bottom: 0.5mm; }
+  .day-report-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 1mm; margin-bottom: 0; text-align: center; }
+  .day-report-date { font-size: 19px; font-weight: 600; white-space: nowrap; }
+  .day-report-modal-header section { min-width: 0; padding: 0.5mm 1mm; border: 1px solid #ddd; border-radius: 8px; font-size: 10px; line-height: 1.1; overflow-wrap: anywhere; }
+  .day-report-modal-header h3 { font-size: inherit; font-weight: 600; margin-bottom: 0; }
   .day-report-modal-header li { display: flex; justify-content: space-between; align-items: start; gap: 1mm; }
-  .day-report-expense-detail { font-size: 10px; }
-  .day-report-totals { font-size: 16px; font-weight: 600; }
+  .day-report-expense-detail { font-size: 9px; }
+  .day-report-totals { font-size: 14px; font-weight: 600; }
   .day-report-section { font-size: 14px; font-weight: bold; margin: 2mm 0 1mm; break-after: avoid; }
-  .day-report-operations-title { font-size: 12px; text-align: center; }
+  .day-report-operations-title { display: none; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  table.day-report-operations { table-layout: fixed; font-size: 10px; }
-  .day-report-operations th, .day-report-operations td { border: 0; padding: 0 1px; }
+  table.day-report-operations { table-layout: fixed; font-size: 9px; line-height: 1.12; margin: 0; }
+  .day-report-operations th, .day-report-operations td { border: 0; padding: 0 0.5px; }
   .day-report-operations th:not(.day-report-sizes),
   .day-report-operations td:not(.day-report-sizes) {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .day-report-operations .day-report-sizes { font-size: 12px; }
   .day-report-operations thead { display: table-row-group; }
   tr { break-inside: avoid; }
   tr.day-report-group { break-after: avoid; }

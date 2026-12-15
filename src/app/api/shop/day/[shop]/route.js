@@ -1,3 +1,5 @@
+import { editablePayment, splitPayment } from "@/helpers/dayPayment";
+import { getKyivDateKey } from "@/helpers/redirectReport";
 import { baseEmails, shopEmails } from "@/data/emails";
 import { denyApiAccess } from "@/lib/sectionAccess";
 import { getShopStockByPrice } from "@/lib/shopStock";
@@ -61,3 +63,34 @@ export const GET = async (request, { params }) => {
     return new Response(JSON.stringify({ error: "Failed to calculate grand total" }), { status: 500 });
   }
 };
+
+export async function PATCH(request, { params }) {
+  const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
+  if (denial) return denial;
+  const shop = Number((await params).shop);
+  const body = await request.json().catch(() => null);
+  if (!Number.isSafeInteger(shop) || shop < 1 || typeof body?.id !== "string" ||
+      !/^[a-f0-9]{24}$/i.test(body.id) || !Number.isFinite(body.previous) ||
+      !["number", "string"].includes(typeof body.amount)) {
+    return Response.json({ error: "Перевірте дані оплати" }, { status: 400 });
+  }
+  try {
+    await connectToDB();
+    const row = await Operation.findOne({ _id: body.id, shop }).lean();
+    if (!row || !editablePayment(row) || getKyivDateKey(row.createdAt) !== getKyivDateKey()) {
+      return Response.json({ error: "Змінити можна лише оплату за сьогодні" }, { status: 400 });
+    }
+    const payment = splitPayment(row, body.amount);
+    if (!payment) return Response.json({ error: "Перевірте суму термінала" }, { status: 400 });
+    const conflict = () => Response.json({ error: "Оплату вже змінено. Відкрийте звіт повторно." }, { status: 409 });
+    if ((row.terminal ?? 0) !== body.previous) return conflict();
+    const result = await Operation.updateOne({
+      _id: row._id, shop, type: row.type, quantity: row.quantity,
+      salePrice: row.salePrice, terminal: row.terminal ?? null, updatedAt: row.updatedAt ?? null,
+    }, { $set: { terminal: payment.terminal } });
+    if (!result.matchedCount) return conflict();
+    return Response.json({ terminal: payment.terminal });
+  } catch {
+    return Response.json({ error: "Не вдалося зберегти оплату" }, { status: 500 });
+  }
+}

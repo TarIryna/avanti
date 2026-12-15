@@ -126,3 +126,30 @@ export const OperationPhoto = styled.div`
       font-size: 14px;
       font-weight: 600;
   `
+
+export const PaymentButton = styled.button`
+  background: transparent;
+  color: #07596d;
+  border: 0;
+  padding: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  font: inherit;
+  &:hover { text-decoration: underline; }
+`;
+
+export const PaymentForm = styled.form`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  background: #edf6f5;
+  input, button { padding: 8px; border: 1px solid #899; border-radius: 6px; }
+  input { width: 110px; margin-left: 8px; }
+  button { cursor: pointer; }
+  button[type=submit] { background: #145653; color: white; }
+  button:disabled { opacity: .5; }
+  [role=alert] { color: #922; }
+`;
