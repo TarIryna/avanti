@@ -167,3 +167,26 @@ export const ProfitCell = styled.td`
   font-weight: 700;
   color: ${({ $value }) => ($value < 0 ? "#c62828" : $value > 0 ? "#2e7d32" : "inherit")};
 `;
+
+export const RevenueButton = styled.button`
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #07596d;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+  @media print { text-decoration: none; color: inherit; }
+`;
+
+export const DetailRow = styled.tr`
+  @media print { display: none !important; }
+`;
+
+export const Details = styled.div`
+  max-height: 360px;
+  overflow: auto;
+  table { width: 100%; border-collapse: collapse; }
+  th { position: sticky; top: 0; background: #e4f0ee; }
+  td:last-child { color: #85430d; white-space: normal; }
+`;

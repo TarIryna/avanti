@@ -34,8 +34,9 @@ export const POST = async (request) => {
       limit = 2000,
     } = await request.json();
 
-    const filter = { totalGot: { $gt: 0 } };
-    if (type !== "" && type != null) filter.type = Number(type);
+    // Aggregation does not cast IDs from older imports to the schema type.
+    const filter = {};
+    if (type !== "" && type != null) filter.type = { $in: [Number(type), String(Number(type))] };
 
     const seasonValues = values(season).map(Number).filter(Number.isFinite);
     if (seasonValues.length) filter.season = { $in: seasonValues };
@@ -49,18 +50,26 @@ export const POST = async (request) => {
     const colorValues = values(color).map(Number).filter(Number.isFinite);
     if (colorValues.length) filter.color = { $in: colorValues };
 
-    const companyValues = values(company).map(Number).filter(Number.isFinite);
-    if (companyValues.length) filter.company = { $in: companyValues };
+    const companyValues = values(company).map(Number);
+    if (!companyValues.every(Number.isSafeInteger)) {
+      return Response.json({ message: "Проверьте выбранного поставщика" }, { status: 400 });
+    }
+    if (companyValues.length) {
+      filter.company = { $in: companyValues.flatMap(id => [id, String(id)]) };
+    }
 
     if (view) filter.view = view;
     if (material !== "" && material != null) filter.material = Number(material);
 
     if (yearPlus || yearMinus) {
-      filter.year = {};
-      if (yearPlus) filter.year.$gte = Number(yearPlus);
-      if (yearMinus) filter.year.$lte = Number(yearMinus);
+      const numericYear = { $convert: { input: "$year", to: "int", onError: null, onNull: null } };
+      filter.$expr = { $and: [
+        { $ne: [numericYear, null] },
+        ...(yearPlus ? [{ $gte: [numericYear, Number(yearPlus)] }] : []),
+        ...(yearMinus ? [{ $lte: [numericYear, Number(yearMinus)] }] : []),
+      ] };
     } else if (year !== "" && year != null) {
-      filter.year = Number(year);
+      filter.year = { $in: [Number(year), String(Number(year))] };
     }
 
     const safePage = Math.max(1, Number(page) || 1);
@@ -68,6 +77,11 @@ export const POST = async (request) => {
 
     const [result] = await Product.aggregate([
       { $match: filter },
+      { $addFields: {
+        totalGot: { $convert: { input: "$totalGot", to: "double", onError: 0, onNull: 0 } },
+      } },
+      // Supplier searches must also show imported cards with missing receipt counts.
+      ...(companyValues.length ? [] : [{ $match: { totalGot: { $gt: 0 } } }]),
       {
         $addFields: {
           activityResult: {

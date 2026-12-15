@@ -1,3 +1,4 @@
+import { companyResults } from "@/lib/companyRevenue";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { baseEmails } from "@/data/emails";
@@ -18,54 +19,27 @@ export const POST = async (request) => {
   }
 
   try {
-    const { year } = await request.json();
+    const { year, detailCompany } = await request.json();
     const yearValue = Number(year);
     if (!Number.isFinite(yearValue)) {
       return Response.json({ message: "Укажите год-сезон" }, { status: 400 });
     }
 
     await connectToDB();
-    const companies = await Product.aggregate([
-      { $match: { year: yearValue, totalGot: { $gt: 0 } } },
-      {
-        $group: {
-          _id: "$company",
-          received: {
-            $sum: { $convert: { input: "$totalGot", to: "double", onError: 0, onNull: 0 } },
-          },
-          sold: {
-            $sum: { $convert: { input: "$pop", to: "double", onError: 0, onNull: 0 } },
-          },
-          revenue: {
-            $sum: { $convert: { input: "$res", to: "double", onError: 0, onNull: 0 } },
-          },
-          cost: {
-            $sum: { $convert: { input: "$start", to: "double", onError: 0, onNull: 0 } },
-          },
-        },
-      },
-      {
-        $addFields: {
-          company: "$_id",
-          result: { $subtract: ["$revenue", "$cost"] },
-        },
-      },
-      {
-        $addFields: {
-          profitability: {
-            $cond: [
-              { $ne: ["$cost", 0] },
-              { $multiply: [{ $divide: ["$result", "$cost"] }, 100] },
-              0,
-            ],
-          },
-        },
-      },
-      { $sort: { profitability: -1, result: -1, company: 1 } },
-      { $project: { _id: 0, company: 1, received: 1, sold: 1, revenue: 1, cost: 1, result: 1 } },
-    ]);
-
-    return Response.json({ companies });
+    const filter = { year: { $in: [yearValue, String(yearValue)] } };
+    if (detailCompany !== undefined) {
+      if (detailCompany !== null && !Number.isSafeInteger(detailCompany)) {
+        return Response.json({ message: "Проверьте поставщика" }, { status: 400 });
+      }
+      filter.company = detailCompany === null ? null : { $in: [detailCompany, String(detailCompany)] };
+    }
+    // Raw collection preserves the original types of imported numbers.
+    const products = Product.collection.find(filter, {
+      projection: { _id: 0, code: 1, company: 1, totalGot: 1, pop: 1, res: 1, start: 1 },
+    });
+    return Response.json(await companyResults(products, detailCompany), {
+      headers: { "Cache-Control": "no-store" },
+    });
   } catch (error) {
     console.error("POST /api/products/results/companies error:", error);
     return Response.json(

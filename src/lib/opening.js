@@ -26,8 +26,7 @@ export function recordSale(product, shop, quantity, totalUSD, createdAt) {
   // Size rows can be incomplete. Use the signed movement, even if a size is missing.
   applyMovement(product, new Map(), new Map([[Number(shop), quantity]]));
   product.$locals.saleMovement = true;
-  if (!isLive(createdAt)) return;
-  product.pop = (product.pop ?? 0) - quantity;
+  if (isLive(createdAt)) product.pop = (product.pop ?? 0) - quantity;
   const signedCents = -Math.sign(quantity) * Math.round(totalUSD * 100);
   product.res = (Math.round((product.res ?? 0) * 100) + signedCents) / 100;
 }

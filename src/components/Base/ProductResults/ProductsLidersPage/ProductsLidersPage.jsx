@@ -36,9 +36,10 @@ const ProductsLidersPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const defaultYear = getDefaultYear();
+  const [yearChosen, setYearChosen] = useState(false);
   const methods = useForm({
     defaultValues: {
-      type: 1,
+      type: "",
       season: [],
       gender: [],
       view: "",
@@ -143,7 +144,13 @@ const ProductsLidersPage = () => {
                   isInput
                   isMulti={isMulti}
                   value={field.value}
-                  onChange={field.onChange}
+                  onChange={(value) => {
+                    if (name === "year") setYearChosen(true);
+                    if (name === "company" && value?.length && !yearChosen) {
+                      methods.setValue("year", "");
+                    }
+                    field.onChange(value);
+                  }}
                   tabIndex={index + 1}
                 />
               )}

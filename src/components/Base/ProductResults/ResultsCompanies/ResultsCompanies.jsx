@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { getDefaultYear, years } from "@/data";
 import { companies } from "@/data/companies";
@@ -13,7 +13,44 @@ const asNumber = (value) => {
   return Number.isFinite(number) ? number : 0;
 };
 
+function RevenueDetails({ year, company }) {
+  const [lines, setLines] = useState(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch("/api/products/results/companies", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ year, detailCompany: company }),
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error();
+        setLines((await response.json()).lines);
+      } catch {
+        if (!controller.signal.aborted) setError("Не удалось загрузить расшифровку");
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [year, company]);
+  if (!lines) return <p role="status">{error || "Загрузка…"}</p>;
+  return <S.Details>
+    <table>
+      <thead><tr>{["Код", "Получено", "Продано", "Выручка, USD", "За пару, USD", "Проверка"].map(label =>
+        <th key={label}>{label}</th>)}</tr></thead>
+      <tbody>{lines.map(line => <tr key={line.code}>
+        <td>{line.code}</td><td>{line.received}</td><td>{line.sold}</td>
+        <td>{line.revenue?.toFixed(2) ?? "—"}</td>
+        <td>{line.sold && line.revenue != null ? (line.revenue / line.sold).toFixed(2) : "—"}</td>
+        <td>{line.issues.join(" · ")}</td>
+      </tr>)}</tbody>
+    </table>
+  </S.Details>;
+}
+
 const ResultsCompanies = () => {
+  const [expanded, setExpanded] = useState(undefined);
   const defaultYear = getDefaultYear();
   const methods = useForm({ defaultValues: { year: defaultYear?.value ?? "" } });
   const [companiesResults, setCompaniesResults] = useState([]);
@@ -22,6 +59,7 @@ const ResultsCompanies = () => {
   const [reportYear, setReportYear] = useState(defaultYear?.value ?? "");
 
   const loadResults = useCallback(async ({ year }) => {
+    setExpanded(undefined);
     setIsLoading(true);
     setError("");
 
@@ -86,7 +124,7 @@ const ResultsCompanies = () => {
       </S.FilterForm>
 
       {error && <S.Status role="alert">{error}</S.Status>}
-      {!error && <S.Status>Поставщиков в отчете: {companiesResults.length}</S.Status>}
+      {!error && <S.Status>Поставщиков в отчете: {companiesResults.length}. Нажмите на выручку для сверки по кодам. Знаком ⚠ отмечены суммы, требующие проверки.</S.Status>}
 
       <S.PrintButton type="button" disabled={!companiesResults.length} onClick={() => window.print()}>
         Печать
@@ -119,16 +157,24 @@ const ResultsCompanies = () => {
                 || "Без поставщика";
 
               return (
-                <tr key={company.company ?? "without-company"}>
+                <Fragment key={company.company ?? "without-company"}>
+                <tr>
                   <td>{companyName}</td>
                   <td>{received}</td>
                   <td>{sold}</td>
-                  <td>{revenue.toFixed(2)}</td>
+                  <td><S.RevenueButton type="button" aria-expanded={expanded === company.company}
+                    onClick={() => setExpanded(expanded === company.company ? undefined : company.company)}>
+                    {revenue.toFixed(2)}{company.warnings > 0 && <span title={`Проверьте товаров: ${company.warnings}`}> ⚠</span>}
+                  </S.RevenueButton></td>
                   <td>{cost.toFixed(2)}</td>
                   <S.ProfitCell $value={result}>{result.toFixed(2)}</S.ProfitCell>
                   <td>{(received ? (sold / received) * 100 : 0).toFixed(2)}%</td>
                   <td>{(cost ? (result / cost) * 100 : 0).toFixed(2)}%</td>
                 </tr>
+                {expanded === company.company && <S.DetailRow>
+                  <td colSpan={8}><RevenueDetails company={company.company} year={reportYear} /></td>
+                </S.DetailRow>}
+                </Fragment>
               );
             })}
           </tbody>

@@ -10,13 +10,24 @@ const old = { code: "01", gender: 1, total: [{ shop: 1, q: 10 }], totalCount: 11
   pop: 3, res: 50, start: 90, totalGot: 13 };
 const prior = new Date("2026-12-31T21:59:59.999Z");
 
-test("Kyiv cutover excludes December test revenue", () => {
+test("USD revenue updates before the Kyiv cutover while pop keeps its original schedule", () => {
   assert.equal(isLive(prior), false);
   assert.equal(isLive(new Date("2026-12-31T22:00:00Z")), true);
   const p = Product.hydrate(structuredClone(old));
   recordSale(p, 1, -2, 40, prior);
-  assert.equal(p.res, 50);
+  assert.equal(p.res, 90);
+  recordSale(p, 1, 1, 19.99, prior);
+  assert.equal(p.res, 70.01);
   assert.equal(p.pop, 3);
+});
+
+test("marketplace revenue carries into the opening balance without double counting", () => {
+  const p = Product.hydrate(structuredClone(old));
+  recordSale(p, 4, -1, 12.34, prior);
+  const opening = auditEntry(p);
+  assert.equal(opening.res, 6234);
+  recordSale(p, 4, -1, 10.01, openingDate);
+  assert.equal(p.res, 72.35);
 });
 
 test("physical stock and size mismatch survive repeated validation", async () => {

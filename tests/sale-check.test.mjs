@@ -90,6 +90,7 @@ test('sale API saves the discount comment and recalculated client, price and ter
   assert.equal(saved[0].quantity, -2);
   assert.equal(saved[0].terminal, 250);
   assert.equal(saved[0].totalUSD, 37.78);
+  assert.equal(document.res, 37.78);
   assert.equal(saved[0].rate, 45);
 });
 
