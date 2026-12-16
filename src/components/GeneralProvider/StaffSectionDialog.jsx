@@ -55,6 +55,11 @@ const Dialog = styled.dialog`
     flex-wrap: wrap;
     gap: 8px;
   }
+
+  .shops {
+    display: flex;
+    gap: 8px;
+  }
 `;
 
 export default function StaffSectionDialog() {
@@ -78,7 +83,10 @@ export default function StaffSectionDialog() {
       <button type="button" aria-label="Закрити" onClick={close}>×</button>
       <nav aria-label="Робочі розділи">
         <Button as={Link} href="/admin" onClick={close}>Замовлення з сайту</Button>
-        <Button as={Link} href="/shop/1" onClick={close}>Магазини</Button>
+        <div className="shops">
+          <Button as={Link} href="/shop/1" onClick={close}>А1</Button>
+          <Button as={Link} href="/shop/2" onClick={close}>А2</Button>
+        </div>
         <Button as={Link} href="/base" onClick={close}>База</Button>
       </nav>
     </Dialog>
