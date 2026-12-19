@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { getSizesList } from "@/data/sizes";
+import { getSizesList, sizesGroup } from "@/data/sizes";
+import { checkDefects, defectHighlight } from "../../defectHighlight";
 import * as S from './styles'
 import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
 import { Button, Input } from "@/components/ui";
@@ -14,7 +15,34 @@ const getOperationSizes = (quantities) => Object.entries(quantities)
   .filter(([, value]) => Number(value) > 0)
   .map(([size, value]) => ({ size, q: Number(value) }));
 
-const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comment, destination, staff, isOrder, addBarcodes }) => {
+const SizesChange = (props) => (
+  <SizeForm key={props.item.code} {...props} />
+);
+
+const SizeForm = ({ item, setProduct, onSuccess, addToCheck, shop, type, comment, destination, staff, isOrder, addBarcodes, actionLabel }) => {
+  const [group, setGroup] = useState(Number(item.sizesGroup));
+  const [savingGroup, setSavingGroup] = useState(false);
+  const sizes = getSizesList({ sizesGroup: group });
+
+  const changeGroup = async (event) => {
+    const nextGroup = Number(event.target.value);
+    setSavingGroup(true);
+    try {
+      const response = await fetch("/api/shop/products/sizes-group", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: item.code, sizesGroup: nextGroup }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.sizesGroup !== nextGroup) throw new Error();
+      setGroup(nextGroup);
+      toast.success("Розмірну сітку товару збережено");
+    } catch {
+      toast.error("Не вдалося зберегти розмірну сітку");
+    } finally {
+      setSavingGroup(false);
+    }
+  };
   const methods = useForm({ mode: "onSubmit", shouldUnregister: true });
   const { handleSubmit, control, reset, formState: { isSubmitting } } = methods;
   const quantities = useWatch({ control });
@@ -40,9 +68,14 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
   }, [item, shop, type, reset]);
   const buttonText = type === OPERATION_TYPE.ARRIVAL ? "Оформити прихід" : type === OPERATION_TYPE.RETURN ? "Оформити повернення" : type === OPERATION_TYPE.SALE ? "Оформити продаж" : "Оформити списання"
   const isAddFunction = type === OPERATION_TYPE.RETURN || type === OPERATION_TYPE.ARRIVAL 
-  const isOne = item.sizesGroup === 20
+  const isOne = group === 20
+  const defectsBySize = new Map();
+  for (const row of item.sizes_all?.[shop] ?? []) {
+    if (Number(row.isDefect) > 0) defectsBySize.set(String(row.size), row.isDefect);
+  }
 
  const onSubmit = async (data) => {
+  if (savingGroup) return;
   try {
     const existingSizes = (isOrder ? item.sizes : item.sizes_all?.[shop?.toString()] || []).map(size => ({ ...size }));
 
@@ -104,12 +137,16 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
     //   .sort((a, b) => Number(a.size) - Number(b.size));
 
   if ((type === OPERATION_TYPE.RETURN || type === OPERATION_TYPE.SALE) && typeof addToCheck === 'function'){
-      addToCheck(operationSizes)
+      addToCheck(operationSizes.map(row => ({
+        ...row,
+        [checkDefects]: defectsBySize.get(String(row.size)),
+      })))
       return
       }
 
     const newItem = {
       ...item,
+        sizesGroup: group,
         size: operationSizes,
         comment: comment ? comment : "",
         destination: destination ? Number(destination) : undefined,
@@ -166,11 +203,16 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
   }
 };
 
-  const sizes = getSizesList(item);
-
   return (
     <FormProvider {...methods}>
       <S.SizesWrapper>
+        <S.GroupLabel>
+          Розмірна сітка
+          <select value={sizes ? group : ""} onChange={changeGroup} disabled={savingGroup || isSubmitting}>
+            <option value="" disabled>Оберіть сітку</option>
+            {sizesGroup.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </S.GroupLabel>
         <S.SizesForm onSubmit={handleSubmit(onSubmit)}>
           <S.List>
             {shop && <div>A{shop}</div>}
@@ -179,7 +221,7 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
 
               return (
                 <S.BlockContainer key={`${item.code}${el?.size}`} isOne={isOne}>
-                  <S.SizesBlock isOne={sizes?.length === 1}>
+                  <S.SizesBlock isOne={sizes?.length === 1} {...defectHighlight(defectsBySize.get(String(el.size)))}>
                     {el?.size}
                   </S.SizesBlock>
 
@@ -234,8 +276,8 @@ const SizesChange = ({ item, setProduct, onSuccess, addToCheck, shop, type, comm
             </div>
           ))}
 
-          <Button fullWidth disabled={isSubmitting} onClick={handleSubmit(onSubmit)}>
-            {buttonText}
+          <Button fullWidth disabled={savingGroup || isSubmitting} onClick={handleSubmit(onSubmit)}>
+            {actionLabel ?? buttonText}
           </Button>
         </S.SizesForm>
       </S.SizesWrapper>

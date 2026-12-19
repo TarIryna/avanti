@@ -4,10 +4,13 @@ import * as S from "./styles";
 import { useEffect, useState } from "react";
 import { trackAddToCart } from "@/helpers/pixelTracker";
 import Size from "./SizeOne";
+import { defectHighlight } from "../Shop/defectHighlight";
 import { Button } from "@/components/ui";
 
-const Sizes = ({ sizes, item, isShop, onSelect, info, color='black', shop, isText }) => {
-  const [size, setSize] = useState(null);
+const Sizes = ({ sizes: stock = [], item, isShop, onSelect, info, color='black', shop, isText }) => {
+  const sizes = info || isShop ? stock : stock.filter(row => Number(row.q) > 0);
+  const [selection, setSize] = useState(null);
+  const size = sizes.find(row => row.size === selection?.size);
   const [isNotification, setIsNotification] = useState(false);
 
   const itemId = item?._id ?? item?.id;
@@ -58,6 +61,10 @@ const Sizes = ({ sizes, item, isShop, onSelect, info, color='black', shop, isTex
   }, [size]);
 
 
+  if (!info && !isShop && !sizes.length) {
+    return <S.ProductSizes size="lg">Немає в наявності</S.ProductSizes>;
+  }
+
   return (
     <S.SizesWrapper>
     {!!(item.type === 3 ? item.color : sizes?.length) &&  isText && (
@@ -77,7 +84,11 @@ const Sizes = ({ sizes, item, isShop, onSelect, info, color='black', shop, isTex
         $reserveInfoSpace={!info && item.type !== 3 && Boolean(sizes?.length)}
       >
        {!!sizes?.length && isShop && <S.SizesBlock color={color}> A{shop} </S.SizesBlock>} 
-       {!!sizes?.length && sizes?.map((el) => <Size isInfo={info} sizes={sizes} product={item} item={el} size={size} sizesAll={item.sizes_all} setSize={setSize} color={color}/>)}
+       {sizes?.map((el) => (
+         <Size key={el.size} isInfo={info} sizes={sizes} product={item} item={el}
+           size={size} sizesAll={item.sizes_all} setSize={setSize} color={color}
+           warning={isShop && info ? defectHighlight(el.isDefect) : undefined} />
+       ))}
       </S.SizesContainer>
 
       {!info && <Button size="lg" fullWidth onClick={onButtonClick} disabled={!size && sizes.length > 1}>

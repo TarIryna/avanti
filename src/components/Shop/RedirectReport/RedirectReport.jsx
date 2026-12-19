@@ -2,6 +2,7 @@
 
 import * as S from './styles'
 import HeadButtons from '../HeadButtons'
+import { defectHighlight } from "../defectHighlight";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -123,6 +124,7 @@ const RedirectReportPage = () => {
                                         <strong>А{stock.shop}</strong>
                                         <S.SizeList>{stock.sizes.map(item => <S.SizeBadge
                                             key={item.size}
+                                            style={defectHighlight(item.isDefect).style}
                                             highlighted={row.recommendations.some(recommendation => recommendation.size === item.size)}
                                             empty={item.q === 0}
                                             title={`Розмір ${item.size}: всього ${item.q}, брак ${item.isDefect}, доступно ${item.available}`}

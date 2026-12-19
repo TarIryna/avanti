@@ -15,7 +15,8 @@ import SaleCard from "./ShopCard/SaleCard";
 import * as S from "./styles";
 
 const { SALE, RETURN } = OPERATION_TYPE;
-const money = (value) => value.toLocaleString("uk-UA", { maximumFractionDigits: 2 });
+const money = (value) =>
+  value.toLocaleString("uk-UA", { maximumFractionDigits: 2 });
 
 const ExchangeInputRow = styled.div`
   display: flex;
@@ -41,17 +42,18 @@ function ExchangeItems({ shop, type, client, items, onChange }) {
   const nextKey = useRef(0);
   const isReturn = type === RETURN;
 
-  const search = () => searchProduct({
-    value: code,
-    onClear: () => setProduct(null),
-    onResult: (result) => {
-      if (isGiftProduct(result.code)) {
-        toast.error("Для сертифікатів скористайтеся сторінкою повернення.");
-      } else {
-        setProduct(result);
-      }
-    },
-  });
+  const search = () =>
+    searchProduct({
+      value: code,
+      onClear: () => setProduct(null),
+      onResult: (result) => {
+        if (isGiftProduct(result.code)) {
+          toast.error("Для сертифікатів скористайтеся сторінкою повернення.");
+        } else {
+          setProduct(result);
+        }
+      },
+    });
 
   const addItem = (size) => {
     const quantity = size.reduce((total, entry) => total + entry.q, 0);
@@ -59,28 +61,47 @@ function ExchangeItems({ shop, type, client, items, onChange }) {
       toast.error("Введіть цілу кількість товарів.");
       return;
     }
-    if (product.price == null || !Number.isFinite(Number(product.price)) || Number(product.price) < 0) {
+    if (
+      product.price == null ||
+      !Number.isFinite(Number(product.price)) ||
+      Number(product.price) < 0
+    ) {
       toast.error("Перевірте ціну товару.");
       return;
     }
     const { code, images, vendor, model, price, price2 } = product;
     const key = nextKey.current++;
-    onChange((previous) => [...previous, { code, images, vendor, model, price, price2, size, quantity, type, key }]);
+    onChange((previous) => [
+      ...previous,
+      { code, images, vendor, model, price, price2, size, quantity, type, key },
+    ]);
     setProduct(null);
     setCode("");
   };
 
-  const updateItem = (index, update) => onChange(
-    (previous) => previous.map((item, position) => position === index ? update(item) : item),
-  );
+  const updateItem = (index, update) =>
+    onChange((previous) =>
+      previous.map((item, position) =>
+        position === index ? update(item) : item,
+      ),
+    );
 
   return (
     <S.InfoContainer>
-      <S.CheckTitle as="h2">{isReturn ? "Товари, які повертають" : "Товари, які видають"}</S.CheckTitle>
-      <form onSubmit={(event) => { event.preventDefault(); search(); }}>
+      <S.CheckTitle as="h2">
+        {isReturn ? "Товари, які повертають" : "Товари, які видають"}
+      </S.CheckTitle>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          search();
+        }}
+      >
         <S.InfoContainer>
           <S.Input
-            aria-label={isReturn ? "Код товару для повернення" : "Код нового товару"}
+            aria-label={
+              isReturn ? "Код товару для повернення" : "Код нового товару"
+            }
             placeholder="Код або штрихкод товару"
             value={code}
             onChange={(event) => setCode(event.target.value)}
@@ -88,16 +109,42 @@ function ExchangeItems({ shop, type, client, items, onChange }) {
           <Button type="submit">Знайти товар</Button>
         </S.InfoContainer>
       </form>
-      {product && <SaleCard client={client} product={product} addToCheck={addItem} shop={shop} type={type} />}
+      {product && (
+        <SaleCard
+          client={client}
+          product={product}
+          addToCheck={addItem}
+          actionLabel="Додати в чек обміну"
+          shop={shop}
+          type={type}
+        />
+      )}
       <S.CheckList>
         {items.map((item, index) => (
           <div key={item.key}>
             <CheckProductInfo
               data={item}
               index={index}
-              onRemove={() => onChange((previous) => previous.filter(({ key }) => key !== item.key))}
-              setDiscount={isReturn ? undefined : (manualDiscount) => updateItem(index, (entry) => ({ ...entry, manualDiscount }))}
-              setComment={isReturn ? undefined : (comment) => updateItem(index, (entry) => ({ ...entry, comment }))}
+              onRemove={() =>
+                onChange((previous) =>
+                  previous.filter(({ key }) => key !== item.key),
+                )
+              }
+              setDiscount={
+                isReturn
+                  ? undefined
+                  : (manualDiscount) =>
+                      updateItem(index, (entry) => ({
+                        ...entry,
+                        manualDiscount,
+                      }))
+              }
+              setComment={
+                isReturn
+                  ? undefined
+                  : (comment) =>
+                      updateItem(index, (entry) => ({ ...entry, comment }))
+              }
             />
             {isReturn && (
               <ExchangeInputRow>
@@ -146,12 +193,23 @@ export default function Exchange() {
   const difference = Math.round((saleTotal - returnTotal) * 100) / 100;
   const amount = Math.abs(difference);
   const terminal = amount === 0 ? 0 : Number(terminalValue);
-  const invalidTerminal = !Number.isFinite(terminal) || terminal < 0 || terminal > amount ||
+  const invalidTerminal =
+    !Number.isFinite(terminal) ||
+    terminal < 0 ||
+    terminal > amount ||
     terminal !== Math.round(terminal * 100) / 100;
-  const invalidReturnPrice = pricedReturns.some(({ salePrice }) =>
-    !Number.isFinite(salePrice) || salePrice < 0 || salePrice !== Math.round(salePrice * 100) / 100);
-  const ready = returns.length > 0 && sales.length > 0 && !invalidReturnPrice &&
-    !clientLoading && phone.trim() === (client?.phone ?? "");
+  const invalidReturnPrice = pricedReturns.some(
+    ({ salePrice }) =>
+      !Number.isFinite(salePrice) ||
+      salePrice < 0 ||
+      salePrice !== Math.round(salePrice * 100) / 100,
+  );
+  const ready =
+    returns.length > 0 &&
+    sales.length > 0 &&
+    !invalidReturnPrice &&
+    !clientLoading &&
+    phone.trim() === (client?.phone ?? "");
 
   const findClient = async (event) => {
     event.preventDefault();
@@ -161,11 +219,16 @@ export default function Exchange() {
     clientRequest.current = controller;
     setClientLoading(true);
     try {
-      const response = await fetch(`/api/client/${encodeURIComponent(number)}`, {
-        cache: "no-store", signal: controller.signal,
-      });
+      const response = await fetch(
+        `/api/client/${encodeURIComponent(number)}`,
+        {
+          cache: "no-store",
+          signal: controller.signal,
+        },
+      );
       const result = await response.json();
-      if (!response.ok) throw new Error(result?.error || "Не вдалося знайти клієнта.");
+      if (!response.ok)
+        throw new Error(result?.error || "Не вдалося знайти клієнта.");
       if (!result?.phone) throw new Error("Клієнта не знайдено.");
       setClient(result);
       setPhone(result.phone);
@@ -181,11 +244,18 @@ export default function Exchange() {
     if (!ready || invalidTerminal || submitting.current) return;
     submitting.current = true;
     setSaving(true);
-    const body = { shop, client: client ? { phone: client.phone } : null, items: [...pricedReturns, ...pricedSales], terminal };
+    const body = {
+      shop,
+      client: client ? { phone: client.phone } : null,
+      items: [...pricedReturns, ...pricedSales],
+      terminal,
+    };
     const snapshot = JSON.stringify(body);
     if (pending.current?.snapshot !== snapshot) {
-      const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) =>
-        byte.toString(16).padStart(2, "0")).join("");
+      const id = Array.from(
+        crypto.getRandomValues(new Uint8Array(12)),
+        (byte) => byte.toString(16).padStart(2, "0"),
+      ).join("");
       pending.current = { snapshot, id };
     }
     try {
@@ -195,7 +265,8 @@ export default function Exchange() {
         body: JSON.stringify({ ...body, exchangeId: pending.current.id }),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.success) throw new Error(result?.error || "Не вдалося провести обмін.");
+      if (!response.ok || !result?.success)
+        throw new Error(result?.error || "Не вдалося провести обмін.");
       setReturns([]);
       setSales([]);
       setClient(null);
@@ -216,7 +287,10 @@ export default function Exchange() {
     <S.OperationPage className="container page">
       <S.Title>Обмін</S.Title>
       <HeadButtons shop={shop} />
-      <fieldset disabled={saving} style={{ border: 0, padding: 0, minWidth: 0 }}>
+      <fieldset
+        disabled={saving}
+        style={{ border: 0, padding: 0, minWidth: 0 }}
+      >
         <form onSubmit={findClient}>
           <S.InfoContainer>
             <ExchangeInputRow>
@@ -234,44 +308,100 @@ export default function Exchange() {
               <Button type="submit" disabled={!phone.trim() || clientLoading}>
                 {clientLoading ? "Пошук…" : "Застосувати знижку клієнта"}
               </Button>
-              {phone && <Button type="button" disabled={clientLoading} onClick={() => {
-                setPhone("");
-                setClient(null);
-              }}>Прибрати клієнта</Button>}
+              {phone && (
+                <Button
+                  type="button"
+                  disabled={clientLoading}
+                  onClick={() => {
+                    setPhone("");
+                    setClient(null);
+                  }}
+                >
+                  Прибрати клієнта
+                </Button>
+              )}
             </ExchangeInputRow>
-            {client && <S.CheckText>{client.name} {client.surname} · Знижка {client.discount || 0}%</S.CheckText>}
+            {client && (
+              <S.CheckText>
+                {client.name} {client.surname} · Знижка {client.discount || 0}%
+              </S.CheckText>
+            )}
             {!clientLoading && phone.trim() !== (client?.phone ?? "") && (
-              <S.CheckText>Застосуйте введений телефон, щоб перерахувати обмін.</S.CheckText>
+              <S.CheckText>
+                Застосуйте введений телефон, щоб перерахувати обмін.
+              </S.CheckText>
             )}
           </S.InfoContainer>
         </form>
         <S.ProductConatiner key={completed}>
-          <ExchangeItems shop={shop} type={RETURN} client={client} items={pricedReturns} onChange={setReturns} />
-          <ExchangeItems shop={shop} type={SALE} client={client} items={pricedSales} onChange={setSales} />
+          <ExchangeItems
+            shop={shop}
+            type={RETURN}
+            client={client}
+            items={pricedReturns}
+            onChange={setReturns}
+          />
+          <ExchangeItems
+            shop={shop}
+            type={SALE}
+            client={client}
+            items={pricedSales}
+            onChange={setSales}
+          />
         </S.ProductConatiner>
         <S.InfoContainer>
           <div aria-live="polite">
             <S.CheckText>Продаж +{money(saleTotal)} грн</S.CheckText>
             <S.CheckText>Повернення −{money(returnTotal)} грн</S.CheckText>
-            {ready && <S.CheckTotal>
-              {difference > 0 ? `Доплата клієнта — ${money(amount)} грн` :
-                difference < 0 ? `Повернути клієнту — ${money(amount)} грн` : "Обмін без доплати"}
-            </S.CheckTotal>}
+            {ready && (
+              <S.CheckTotal>
+                {difference > 0
+                  ? `Доплата клієнта — ${money(amount)} грн`
+                  : difference < 0
+                    ? `Повернути клієнту — ${money(amount)} грн`
+                    : "Обмін без доплати"}
+              </S.CheckTotal>
+            )}
           </div>
           {ready && amount > 0 && (
             <div>
               <ExchangeInputRow>
-                <label htmlFor="exchange-terminal-amount">Сума терміналом</label>
-                <S.Input id="exchange-terminal-amount" type="number" min="0" max={amount} step="0.01" value={terminalValue}
-                  onChange={(event) => setTerminalValue(event.target.value)} />
-                <Button type="button" onClick={() => setTerminalValue(String(amount))}>Уся сума терміналом</Button>
+                <label htmlFor="exchange-terminal-amount">
+                  Сума терміналом
+                </label>
+                <S.Input
+                  id="exchange-terminal-amount"
+                  type="number"
+                  min="0"
+                  max={amount}
+                  step="0.01"
+                  value={terminalValue}
+                  onChange={(event) => setTerminalValue(event.target.value)}
+                />
+                <Button
+                  type="button"
+                  onClick={() => setTerminalValue(String(amount))}
+                >
+                  Уся сума терміналом
+                </Button>
               </ExchangeInputRow>
-              {invalidTerminal
-                ? <S.CheckText>Введіть суму від 0 до {money(amount)} грн.</S.CheckText>
-                : <S.CheckText>Готівкою — {money(Math.round((amount - terminal) * 100) / 100)} грн</S.CheckText>}
+              {invalidTerminal ? (
+                <S.CheckText>
+                  Введіть суму від 0 до {money(amount)} грн.
+                </S.CheckText>
+              ) : (
+                <S.CheckText>
+                  Готівкою —{" "}
+                  {money(Math.round((amount - terminal) * 100) / 100)} грн
+                </S.CheckText>
+              )}
             </div>
           )}
-          <S.CheckButton type="button" onClick={save} disabled={!ready || invalidTerminal || saving}>
+          <S.CheckButton
+            type="button"
+            onClick={save}
+            disabled={!ready || invalidTerminal || saving}
+          >
             {saving ? "Збереження…" : "Провести обмін"}
           </S.CheckButton>
         </S.InfoContainer>

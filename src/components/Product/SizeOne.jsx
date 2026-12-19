@@ -5,7 +5,7 @@ import { getShopAdress } from '../Shop/data'
 import Info from "@/assets/icons/info-icon.svg";
 import Image from "next/image";
 
-const Size = ({sizes, item, size, sizesAll, isInfo, setSize, color, product}) => {
+const Size = ({sizes, item, size, sizesAll, isInfo, setSize, color, product, warning}) => {
   const [isOpenInfo, setIsOpenInfo ] = useState(false)
   const [isOpenInfoIcon, setIsOpenInfoIcon ] = useState(false)
   const isBag = product.type === 3
@@ -30,17 +30,19 @@ const Size = ({sizes, item, size, sizesAll, isInfo, setSize, color, product}) =>
   
     const isDisabled = item?.q === 0;
     const isActive = item?.size === size?.size
-    let text = "Даний розмір можна приміряти за адресою: "
-    sizesAll && Object.entries(sizesAll).forEach(([index, data]) => {
-        const size = data.find(i => i.size === item.size)
-        const infoText = `${!!size ? getShopAdress(index): ""}`
-           text += `${text.endsWith('адресою: ') ? "" : !!infoText ? " ;" : ""} ${infoText}`
-         })  
+    const addresses = Object.entries(sizesAll || {})
+      .filter(([, rows]) => Array.isArray(rows) && rows.some(row =>
+        String(row.size) === String(item.size) && Number(row.q) > Number(row.isDefect ?? 0)
+      ))
+      .map(([shop]) => getShopAdress(shop))
+      .filter(Boolean);
+    const text = addresses.length ? `Даний розмір можна приміряти за адресою: ${addresses.join("; ")}` : "";
 
           return (
               <S.SizeContainer
+                  {...warning}
                   isOne={sizes?.length === 1} onClick={() => setIsOpenInfoIcon(true)}>
-             {size && isActive && isOpenInfoIcon && !isBag && ( 
+             {size && isActive && isOpenInfoIcon && text && !isBag && (
               <S.Icon onClick={() => onIconClick()}>
                 <Image src={Info} alt="info" width={20} height={20} />
               </S.Icon>)}

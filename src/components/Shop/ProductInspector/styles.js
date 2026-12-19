@@ -1,4 +1,5 @@
-import { InputControl } from '@/components/ui/Input/Input';
+import { Button } from "@/components/ui";
+import { InputControl } from "@/components/ui/Input/Input";
 import styled from "@emotion/styled";
 import { media } from "@/styles/mediaBrakepoints";
 
@@ -12,8 +13,10 @@ export const SearchForm = styled.form`
   display: flex;
   gap: 10px;
   max-width: 760px;
-  margin: 0 auto 20px;
-  ${media.mobile} { flex-direction: column; }
+  margin: 10px auto 20px;
+  ${media.mobile} {
+    flex-direction: column;
+  }
 `;
 
 export const SearchInput = styled(InputControl)`
@@ -26,16 +29,14 @@ export const SearchInput = styled(InputControl)`
   font-size: 16px;
 `;
 
-export const SearchButton = styled.button`
+export const SearchButton = styled(Button)`
   min-width: 110px;
   border: 0;
   border-radius: 8px;
   padding: 0 20px;
-  color: white;
-  background: #252a34;
-  cursor: pointer;
-  &:disabled { opacity: .55; cursor: default; }
-  ${media.mobile} { min-height: 42px; }
+  ${media.mobile} {
+    min-height: 42px;
+  }
 `;
 
 export const PageActions = styled.div`
@@ -66,7 +67,11 @@ export const ResultButton = styled.button`
   border-radius: 8px;
   background: white;
   cursor: pointer;
-  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 `;
 
 export const ProductCard = styled.article`
@@ -76,7 +81,9 @@ export const ProductCard = styled.article`
   border: 1px solid #d9dde3;
   border-radius: 12px;
   background: #fff;
-  ${media.mobile} { padding: 14px; }
+  ${media.mobile} {
+    padding: 14px;
+  }
 `;
 
 export const ProductHeading = styled.h2`
@@ -86,10 +93,12 @@ export const ProductHeading = styled.h2`
 
 export const ProductTop = styled.div`
   display: grid;
-  grid-template-columns: ${({ hasImage }) => hasImage ? "minmax(160px, 240px) minmax(0, 1fr)" : "minmax(0, 1fr)"};
+  grid-template-columns: ${({ hasImage }) => (hasImage ? "minmax(160px, 240px) minmax(0, 1fr)" : "minmax(0, 1fr)")};
   align-items: start;
   gap: 16px;
-  ${media.mobile} { grid-template-columns: 1fr; }
+  ${media.mobile} {
+    grid-template-columns: 1fr;
+  }
 `;
 
 export const ProductImage = styled.div`
@@ -100,7 +109,9 @@ export const ProductImage = styled.div`
   border-radius: 8px;
   background: #f7f7f7;
 
-  img { object-fit: contain; }
+  img {
+    object-fit: contain;
+  }
 `;
 
 export const ProductInfo = styled.div`
@@ -144,7 +155,9 @@ export const Stores = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  ${media.mobile} { grid-template-columns: 1fr; }
+  ${media.mobile} {
+    grid-template-columns: 1fr;
+  }
 `;
 
 export const StoreCard = styled.section`
@@ -160,7 +173,28 @@ export const StoreHeading = styled.div`
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
-  span { white-space: nowrap; color: #475467; }
+  span {
+    white-space: nowrap;
+    color: #475467;
+  }
+`;
+
+export const DefectRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e0e3e8;
+  font-size: 14px;
+  > span {
+    margin-right: auto;
+  }
+  button {
+    padding: 8px;
+    border-radius: 6px;
+  }
 `;
 
 export const NoStock = styled.p`
@@ -176,15 +210,10 @@ export const PrintActions = styled.div`
   margin-top: 20px;
 `;
 
-export const ActionButton = styled.button`
+export const ActionButton = styled(Button)`
   min-height: 42px;
   padding: 8px 16px;
-  border: 1px solid #252a34;
   border-radius: 8px;
-  color: white;
-  background: #252a34;
-  cursor: pointer;
-  &:disabled { opacity: .55; cursor: default; }
 `;
 
 export const BarcodeAction = styled.div`
@@ -192,7 +221,9 @@ export const BarcodeAction = styled.div`
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  label { font-size: 14px; }
+  label {
+    font-size: 14px;
+  }
 `;
 
 export const AmountInput = styled(InputControl)`

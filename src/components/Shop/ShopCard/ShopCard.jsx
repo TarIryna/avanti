@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui";
 import Sizes from "../../Product/Sizes";
 import SizesChange from "./SizesChange/SizesChange";
+import { defectHighlight } from "../defectHighlight";
 import * as S from "./styles";
 import { OPERATION_TYPE } from "@/constants/constants";
 import { getColorNameById, getGenderName, getVendor } from "@/data/getData";
@@ -59,8 +60,16 @@ const ShopCard = ({ item, setProduct, onSuccess, isList, info, shop, type, comme
                 const pairs = Array.isArray(shopSizes)
                   ? shopSizes.reduce((sum, size) => sum + (Number(size?.q) || 0), 0)
                   : 0;
-                return `A${shopId}: ${pairs}`;
-              }).join(", ")}</S.StockSummary>}
+                const defects = Array.isArray(shopSizes)
+                  ? shopSizes.filter(row => Number(row.isDefect) > 0)
+                  : [];
+                return <span key={shopId}>
+                  {shopId === "2" && ", "}A{shopId}: {pairs}
+                  {defects.map(row => (
+                    <span key={row.size} {...defectHighlight(row.isDefect)}> · {row.size} (брак: {row.isDefect})</span>
+                  ))}
+                </span>;
+              })}</S.StockSummary>}
             </S.Text>
 
             {!isList && <div>

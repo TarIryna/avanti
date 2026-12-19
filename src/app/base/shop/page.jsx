@@ -8,7 +8,9 @@ import Operations from "@/components/modals/ReportsModal/Operations";
 import PrintDayReportButton from "@/components/modals/ReportsModal/PrintDayReportButton";
 import ButtonArrival from "@/components/Shop/ButtonArrival";
 import { spendings as spendingTypes } from "@/data/spendings";
+import { getStaffName } from "@/data/staff";
 import * as S from "./styles";
+import SizeCheck from "./SizeCheck";
 
 const getTodayInKyiv = () => {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
@@ -50,7 +52,7 @@ const ShopReportPage = () => {
       const response = await fetch(`/api/shop/day/${encodeURIComponent(shop)}?start=${date}&end=${date}`);
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Не вдалося отримати звіт");
-      setReport(result);
+      setReport({ ...result, date });
     } catch (requestError) {
       setError(requestError.message || "Не вдалося отримати звіт");
     } finally {
@@ -134,6 +136,7 @@ const ShopReportPage = () => {
         <Button type="button" onClick={(event) => downloadExport(event, "stock")} disabled={Boolean(exporting)}>
           {exporting === "stock" ? "Експорт…" : "Експорт залишків CSV"}
         </Button>
+        <SizeCheck />
       </S.Form>
       <S.ArrivalAction>
         <span>Операції та нові товари експортуються від вибраної дати. Залишки експортуються на поточний момент для вказаного магазину.</span>
@@ -152,7 +155,7 @@ const ShopReportPage = () => {
         <S.Report>
           <PrintDayReportButton reportRef={reportRef} />
           <div ref={reportRef}>
-            <S.ReportTitle className="day-report-heading">Магазин {report.shop} · {date}</S.ReportTitle>
+            <S.ReportTitle className="day-report-heading">Магазин {report.shop} · {report.date}</S.ReportTitle>
             <S.Metrics className="day-report-summary">
               <S.Metric><span>Залишок товару</span><strong>{report.total ?? 0} пар</strong></S.Metric>
               <S.Metric><span>Зміна кількості за день</span><strong>{netQuantity} пар</strong></S.Metric>
@@ -163,7 +166,7 @@ const ShopReportPage = () => {
             </S.Metrics>
 
             <S.SectionTitle className="day-report-section">Операції ({operations.length})</S.SectionTitle>
-            <S.TableScroll><Operations operations={operations} /></S.TableScroll>
+            <S.TableScroll><Operations operations={operations} shop={report.shop} withStock /></S.TableScroll>
 
             <S.SectionTitle className="day-report-section">Витрати ({report.spendings?.length || 0})</S.SectionTitle>
             {report.spendings?.length ? (
@@ -173,7 +176,16 @@ const ShopReportPage = () => {
                   <tbody>
                     {report.spendings.map((spending) => (
                       <tr key={spending._id}>
-                        <td>{getSpendingName(spending.type)}</td>
+                        <td>
+                          {getSpendingName(spending.type)}
+                          {Number(spending.type) === 13 && (
+                            <div>
+                              <strong>{getStaffName(spending.staff) || "Продавця не вказано"}</strong>
+                              {" · "}
+                              {spending.hours > 0 ? `${spending.hours} год.` : "Години не вказано"}
+                            </div>
+                          )}
+                        </td>
                         <td>{formatMoney(spending.amount)}</td>
                         <td>{spending.comment || "—"}</td>
                         <td>{new Date(spending.createdAt).toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Kyiv" })}</td>

@@ -1,22 +1,31 @@
 import styled from "@emotion/styled";
 
+export const Container = styled.div``;
 
-export const Container = styled.div``
-
-export const SummarySection = styled.section` 
+export const SummarySection = styled.section`
   min-width: 0;
   padding: 6px 8px;
   border: 1px solid #ddd;
   border-radius: 8px;
   font-size: 14px;
-  h3 { margin-bottom: 4px; font-weight: 600; }
+  h3 {
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
 `;
 
 export const SummaryList = styled.ul`
   display: grid;
   gap: 4px;
-  li { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
-  li > :last-child { flex-shrink: 0; }
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 12px;
+  }
+  li > :last-child {
+    flex-shrink: 0;
+  }
 `;
 
 export const ExpenseDetail = styled.div`
@@ -28,12 +37,12 @@ export const ExpenseDetail = styled.div`
 
 export const Text = styled.div`
   font-size: 10px;
-`
+`;
 
 export const TitleText = styled.div`
   // font-size: 16px;
   // font-weight: 600;
-`
+`;
 
 export const RightBlock = styled.div`
   display: grid;
@@ -43,9 +52,10 @@ export const RightBlock = styled.div`
   font-weight: 600;
 
   @media screen and (max-width: 767px) {
-    font-size: 16px; gap: 4px;
+    font-size: 16px;
+    gap: 4px;
   }
-`
+`;
 
 export const ModalContainer = styled.div`
   display: flex;
@@ -63,9 +73,12 @@ export const TitleBlock = styled.div`
   padding: 20px;
 
   @media screen and (max-width: 767px) {
-    padding: 12px 0; flex-wrap: wrap; gap: 12px; align-items: flex-start;
+    padding: 12px 0;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-start;
   }
-`
+`;
 
 export const Date = styled.div`
   display: flex;
@@ -75,16 +88,17 @@ export const Date = styled.div`
   margin-left: 50px;
 
   @media screen and (max-width: 767px) {
-    margin-left: 0; font-size: 20px;
+    margin-left: 0;
+    font-size: 20px;
   }
-`
+`;
 export const Operations = styled.div`
-
-  
   @media screen and (max-width: 767px) {
-    min-width: 0; max-width: 100%; overflow-x: auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
   }
-`
+`;
 
 export const Table = styled.table`
   width: 100%;
@@ -92,13 +106,15 @@ export const Table = styled.table`
   border-collapse: collapse;
   font-size: 10px;
 
-  th, td {
+  th,
+  td {
     border: 0;
     padding: 0 1px;
     text-align: center;
   }
 
-  th:not(.day-report-sizes), td:not(.day-report-sizes) {
+  th:not(.day-report-sizes),
+  td:not(.day-report-sizes) {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -114,18 +130,20 @@ export const Table = styled.table`
 `;
 export const OperationPhoto = styled.div`
   position: relative;
-  width: 72px;
-  height: 72px;
+  width: 150px;
+  height: 150px;
   margin: 4px auto;
 
-  img { object-fit: contain; }
+  img {
+    object-fit: contain;
+  }
 `;
 
-  export const Title = styled.div`
-      text-align: center;
-      font-size: 14px;
-      font-weight: 600;
-  `
+export const Title = styled.div`
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+`;
 
 export const PaymentButton = styled.button`
   background: transparent;
@@ -135,7 +153,9 @@ export const PaymentButton = styled.button`
   cursor: pointer;
   white-space: nowrap;
   font: inherit;
-  &:hover { text-decoration: underline; }
+  &:hover {
+    text-decoration: underline;
+  }
 `;
 
 export const PaymentForm = styled.form`
@@ -146,10 +166,27 @@ export const PaymentForm = styled.form`
   gap: 12px;
   padding: 12px;
   background: #edf6f5;
-  input, button { padding: 8px; border: 1px solid #899; border-radius: 6px; }
-  input { width: 110px; margin-left: 8px; }
-  button { cursor: pointer; }
-  button[type=submit] { background: #145653; color: white; }
-  button:disabled { opacity: .5; }
-  [role=alert] { color: #922; }
+  input,
+  button {
+    padding: 8px;
+    border: 1px solid #899;
+    border-radius: 6px;
+  }
+  input {
+    width: 110px;
+    margin-left: 8px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button[type="submit"] {
+    background: #145653;
+    color: white;
+  }
+  button:disabled {
+    opacity: 0.5;
+  }
+  [role="alert"] {
+    color: #922;
+  }
 `;

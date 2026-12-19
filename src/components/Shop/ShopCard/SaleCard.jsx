@@ -6,7 +6,7 @@ import { getGenderName, getVendor, getColorNameById  } from '@/data/getData';
 import { salePrice } from '@/utils/salePrice';
 import { OPERATION_TYPE } from "@/constants/constants";
 
-const SaleCard = ({client, product, addToCheck, shop, type}) => {
+const SaleCard = ({client, product, addToCheck, shop, type, actionLabel}) => {
     const sizesForShop = (shopId) => {
         const sizes = product.sizes_all?.[shopId];
         if (!sizes || type !== OPERATION_TYPE.SALE) return sizes;
@@ -33,7 +33,7 @@ const SaleCard = ({client, product, addToCheck, shop, type}) => {
          </S.Flex>
             {sizesA1 && <Sizes sizes={sizesA1} item={product} info isShop onSelect={addToCheck} shop="1"/>}
             {sizesA2 && <Sizes sizes={sizesA2} item={product} info isShop onSelect={addToCheck} shop="2"/>}
-            {product.sizes_all && <SizesChange sizes={product.sizes_all[shop]} shop={shop.toString()} item={product} addToCheck={addToCheck} type={type}/>}
+            {product.sizes_all && <SizesChange sizes={product.sizes_all[shop]} shop={shop.toString()} item={product} addToCheck={addToCheck} type={type} actionLabel={actionLabel}/>}
 
                <S.PriceContainer>
                 {product.price2 && <S.Price red>{product.price2} грн</S.Price>}

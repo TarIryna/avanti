@@ -141,6 +141,7 @@ test('API scopes operations by shop, stock-reducing type, date and exact sizes',
   let operationQuery, productQuery;
   const context = {
     ...helpers, getSeasonPriorityByDate, Response, URL, console,
+    baseEmails: [], shopEmails: [], denyApiAccess: async () => null,
     OPERATION_TYPE: { SALE: 1, DECREASE: 4, TRANSIT: 5 },
     connectToDB: async () => {},
     Operation: { find: query => {
@@ -168,6 +169,7 @@ test('API scopes operations by shop, stock-reducing type, date and exact sizes',
   const stockReport = await stock.json();
   assert.equal(stock.status, 200);
   assert.deepEqual(Array.from(productQuery.season.$in), stockReport.seasons);
+  assert.equal(stockReport.seasons.filter(id => id === 18).length, 1);
   assert.equal(productQuery.code, undefined);
   const shop2 = await context.GET({ url: 'https://example.test/api?mode=stock&shop=2' });
   const shop2Report = await shop2.json();

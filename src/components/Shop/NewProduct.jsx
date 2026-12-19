@@ -12,6 +12,10 @@ import { getVendor } from '@/data/getData';
 
 const yearOptions = [...years].sort((a, b) => b.name.localeCompare(a.name, "uk", { numeric: true }));
 
+const ProductSelect = (props) => (
+  <Select {...props} isInput keyboardNavigation showAllOnSelection />
+);
+
 const NewProductPage = ({ initialCompanyId } = {}) => {
   const initialCompany = companies.find(({ id }) => id === Number(initialCompanyId));
   const [photos, setPhotos] = useState([]);
@@ -158,7 +162,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
 
   const handleKeyDown = (e) => {
     if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    // Let Select confirm the highlighted option before moving to the next field.
+    if (e.currentTarget.hasAttribute("aria-activedescendant")) return;
     e.preventDefault();
+    if (e.repeat) return;
 
     const field = e.currentTarget;
     const form = field.form;
@@ -218,11 +225,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="type"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={types} 
                 label="Тип товару"
                 placeholder="Пошук типу..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange} 
                 tabIndex={1}
@@ -236,11 +242,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="season"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={seasonData} 
                 label="Сезон"
                 placeholder="Пошук сезону..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange} 
                 tabIndex={2}
@@ -254,11 +259,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="year"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={yearOptions}
                 label="Рік-сезон"
                 placeholder="Пошук періоду..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={3}
@@ -283,11 +287,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="gender"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={genders} 
                 label="Стать"
                 placeholder="Пошук варіантів..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={5}
@@ -301,11 +304,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="vendor"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={vendors} 
                 label="Марка"
                 placeholder="Пошук із списку марок..."
-                isInput={true}
                 value={field.value} 
                 onChange={(value) => {
                   field.onChange(value);
@@ -324,11 +326,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="company"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={companies} 
                 label="Поставщик"
                 placeholder="Поиск поставщика..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange} 
                 tabIndex={7}
@@ -353,11 +354,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="color"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={colors} 
                 label="Колір"
                 placeholder="Пошук із списку кольорів..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={9}
@@ -371,11 +371,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="country"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={countries} 
                 label="Країна виробник"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={10}
@@ -390,11 +389,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="accessoires"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={accessoires} 
                 label="Тип аксесуару"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={11}
@@ -408,11 +406,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="material_top"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={materialsTop} 
                 label="Матеріал верху"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={12}
@@ -426,11 +423,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="material_inside"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={materialInside} 
                 label="Матеріал всередині"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={13}
@@ -444,11 +440,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="material"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={materialData} 
                 label="Матеріал для фільтру"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={14}
@@ -462,11 +457,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="view"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={views} 
                 label="Вигляд товару"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={15}
@@ -480,11 +474,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="rozetka_id"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={categories} 
                 label="Категорія для розетки"
                 placeholder="Пошук періоду..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={16}
@@ -497,11 +490,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="style"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={styles} 
                 label="Стиль взуття"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={17}
@@ -515,11 +507,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="heel"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={heels} 
                 label="Висота каблука"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={18}
@@ -533,11 +524,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="size_type"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={sizesLengths} 
                 label="Розміровка"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={19}
@@ -551,11 +541,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="sizesGroup"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={sizesGroup} 
                 label="Розмірна сітка"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={20}
@@ -569,11 +558,10 @@ const NewProductPage = ({ initialCompanyId } = {}) => {
             control={control}
             name="facebook"
             render={({ field }) => (
-              <Select 
+              <ProductSelect
                 options={facebookCategories} 
                 label="Категорія для facebook"
                 placeholder="Пошук із списку..."
-                isInput={true}
                 value={field.value} 
                 onChange={field.onChange}
                 tabIndex={21}

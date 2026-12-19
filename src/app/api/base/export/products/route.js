@@ -7,12 +7,13 @@ import { kyivStartOfDay, parseDate } from "@/utils/kyivDate";
 
 export const dynamic = "force-dynamic";
 
+const photoColumns = Array.from({ length: 8 }, (_, index) => `фото${index + 1}`);
 const columns = [
   "_id", "code", "name", "createdAt", "updatedAt", "type", "gender", "view", "season",
   "year", "vendor", "company", "model", "color", "country", "style", "description",
   "price", "price2", "priceOrder", "quantity", "totalCount", "totalGot", "total",
   "sizes", "sizes_all", "sizesGroup", "size_type", "heel", "material", "material_top",
-  "material_inside", "barcodes", "images", "small_image", "video", "facebook",
+  "material_inside", "barcodes", ...photoColumns, "small_image", "video", "facebook",
   "rozetka_id", "pop", "res",
 ];
 
@@ -42,9 +43,12 @@ export async function GET(request) {
     }).sort({ createdAt: 1, _id: 1 }).lean();
 
     const separator = ";";
-    const csv = "\uFEFF" + csvRow(columns, separator) + products.map((product) =>
-      csvRow(columns.map((column) => productCsvValue(product[column])), separator)
-    ).join("");
+    const csv = "\uFEFF" + csvRow(columns, separator) + products.map((product) => {
+      const images = Array.isArray(product.images) ? product.images : [];
+      const photos = Object.fromEntries(photoColumns.map((key, index) => [key, images[index]]));
+      const row = { ...product, ...photos };
+      return csvRow(columns.map((column) => productCsvValue(row[column])), separator);
+    }).join("");
 
     return new Response(csv, {
       headers: {

@@ -96,6 +96,21 @@ export const SectionTitle = styled.h3`
 export const TableScroll = styled.div`
   width: 100%;
   overflow-x: auto;
+  .with-stock {
+    --report-photo-width: 164px;
+    min-width: 1200px;
+    font-size: 13px;
+  }
+  .with-stock td { border-bottom: 1px solid #e4e7ec; }
+  .day-report-stock {
+    margin: 5px 0;
+    padding-top: 4px;
+    border-top: 1px dashed #cbd5e1;
+    text-align: left;
+    line-height: 1.7;
+  }
+  .day-report-stock span { display: inline-block; margin-left: 6px; }
+  .with-stock sub { font-size: 0.75em; line-height: 0; vertical-align: sub; margin-left: 1px; }
 `;
 
 export const Table = styled.table`

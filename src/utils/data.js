@@ -46,14 +46,18 @@ export const menuData = {
         season: "winter",
         view: "boots-classic",
       },
-       "Черевики комфорт": {
+      "Черевики комфорт": {
         gender: "women",
         season: "winter",
         view: "boots-comfort",
       },
-      "Черевики casual, кросівки": { gender: "women", season: "winter", view: "boots-casual" },
+      "Черевики casual, кросівки": {
+        gender: "women",
+        season: "winter",
+        view: "boots-casual",
+      },
       Чоботи: { gender: "women", season: "winter", view: "high" },
-      Ботфорти: { gender: "women", season: "winter", view: "botforts"},
+      Ботфорти: { gender: "women", season: "winter", view: "botforts" },
     },
     "Літнє взуття": {
       "Босоніжки і шльопанці на підборах": {
@@ -76,15 +80,20 @@ export const menuData = {
         season: "autumn",
         view: "lofers",
       },
-    "Балетки, сліпони": {
+      "Балетки, сліпони": {
         gender: "women",
         season: "autumn",
         view: "slippers",
       },
-      "Кросівки і кеди": {
+      Кросівки: {
         gender: "women",
         season: "autumn",
-        view: "sneakers",
+        view: "sneakers1",
+      },
+      Кеди: {
+        gender: "women",
+        season: "autumn",
+        view: "sneakers2",
       },
       "Туфлі на підборах": { gender: "women", season: "autumn", view: "heels" },
       "Туфлі на низькому": {
@@ -92,12 +101,12 @@ export const menuData = {
         season: "autumn",
         view: "shoes",
       },
-       "Жіноче взуття комфорт": {
+      "Жіноче взуття комфорт": {
         gender: "women",
         season: "autumn",
         view: "comfort",
       },
-        "Кімнатне взуття": {
+      "Кімнатне взуття": {
         gender: "women",
         season: "autumn",
         view: "home",
@@ -119,16 +128,32 @@ export const menuData = {
         season: "demi",
         view: "boots-comfort",
       },
-      "Черевики casual, кросівки": { gender: "women", season: "winter", view: "boots-casual" },
+      "Черевики casual, кросівки": {
+        gender: "women",
+        season: "winter",
+        view: "boots-casual",
+      },
       Чоботи: { gender: "women", season: "demi", view: "high" },
-      Ботфорти: { gender: "women", season: "demi", view: "botforts"},
+      Ботфорти: { gender: "women", season: "demi", view: "botforts" },
     },
   },
   Чоловіки: {
     "Зимове взуття": {
-      "Черевики класичні": { gender: "men", season: "winter", view: "boots-classic" },
-      "Черевики спортивні": { gender: "men", season: "winter", view: "boots-casual" },
-      "Черевики комфорт": { gender: "men", season: "winter", view: "boots-comfort" },
+      "Черевики класичні": {
+        gender: "men",
+        season: "winter",
+        view: "boots-classic",
+      },
+      "Черевики спортивні": {
+        gender: "men",
+        season: "winter",
+        view: "boots-casual",
+      },
+      "Черевики комфорт": {
+        gender: "men",
+        season: "winter",
+        view: "boots-comfort",
+      },
     },
     "Літнє взуття": {
       Санділії: { gender: "men", season: "summer", view: "sandals" },
@@ -141,12 +166,14 @@ export const menuData = {
         season: "autumn",
         view: "lofers",
       },
-       "Сліпони": {
+      Сліпони: {
         gender: "men",
         season: "autumn",
         view: "slippers",
       },
-      "Кросівки і кеди": { gender: "men", season: "autumn", view: "sneakers" },
+      Кросівки: { gender: "men", season: "autumn", view: "sneakers1" },
+      Кеди: { gender: "men", season: "autumn", view: "sneakers2" },
+      "Туфлі класичні": { gender: "men", season: "autumn", view: "shoes" },
       "Туфлі класичні": { gender: "men", season: "autumn", view: "shoes" },
       "Туфлі комфорт": { gender: "men", season: "autumn", view: "comfort" },
       "Кімнатне взуття": {
@@ -156,9 +183,21 @@ export const menuData = {
       },
     },
     "Демісезонне взуття": {
-      "Черевики класичні": { gender: "men", season: "demi", view: "boots-classic" },
-      "Черевики спортивні": { gender: "men", season: "demi", view: "boots-casual" },
-      "Черевики комфорт": { gender: "men", season: "demi", view: "boots-comfort" },
+      "Черевики класичні": {
+        gender: "men",
+        season: "demi",
+        view: "boots-classic",
+      },
+      "Черевики спортивні": {
+        gender: "men",
+        season: "demi",
+        view: "boots-casual",
+      },
+      "Черевики комфорт": {
+        gender: "men",
+        season: "demi",
+        view: "boots-comfort",
+      },
     },
   },
   Дівчата: {
@@ -185,17 +224,22 @@ export const menuData = {
         season: "autumn",
         view: "lofers",
       },
-        "Балетки, сліпони": {
+      "Балетки, сліпони": {
         gender: "girls",
         season: "autumn",
         view: "slippers",
       },
-      "Кросівки і кеди": {
+      Кросівки: {
         gender: "girls",
         season: "autumn",
-        view: "sneakers",
+        view: "sneakers1",
       },
-        "Кімнатне взуття": {
+      Кеди: {
+        gender: "girls",
+        season: "autumn",
+        view: "sneakers2",
+      },
+      "Кімнатне взуття": {
         gender: "girls",
         season: "autumn",
         view: "home",
@@ -203,8 +247,16 @@ export const menuData = {
       Туфлі: { gender: "girls", season: "autumn", view: "shoes" },
     },
     "Демісезонне взуття": {
-      "Черевики класичні": { gender: "girls", season: "demi", view: "boots-classic" },
-      "Черевики спортивні": { gender: "girls", season: "demi", view: "boots-casual" },
+      "Черевики класичні": {
+        gender: "girls",
+        season: "demi",
+        view: "boots-classic",
+      },
+      "Черевики спортивні": {
+        gender: "girls",
+        season: "demi",
+        view: "boots-casual",
+      },
     },
   },
   Хлопці: {
@@ -216,7 +268,8 @@ export const menuData = {
       "Пляжне взуття": { gender: "boys", season: "summer", view: "beach" },
     },
     "Весна-осінь": {
-      "Кросівки і кеди": { gender: "boys", season: "autumn", view: "sneakers" },
+      Кросівки: { gender: "boys", season: "autumn", view: "sneakers1" },
+      Кеди: { gender: "boys", season: "autumn", view: "sneakers2" },
       Туфлі: { gender: "boys", season: "autumn", view: "shoes" },
       Сліпони: { gender: "boys", season: "autumn", view: "slippers" },
       Лофери: { gender: "boys", season: "autumn", view: "lofers" },
@@ -233,14 +286,14 @@ export const menuData = {
 };
 
 export const bagsData = [
-  {name: "Кроссбоді", value: "bags-crossbody"},
-  {name: "Сумки класичні жіночі", value: "bags-classic"},
-  {name:"Дорожні сумки", value: "bags-travel"},
-  {name: "Вечірні клатчі", value: "bags-clatch"},
-  {name: "Гаманці", value: "bags-wallet"},
-  {name: "Рюкзаки", value: "bags-backpack"},
-  {name: "Сумки для ноутбуків", value: "bags-notebook"},
-  ]
+  { name: "Кроссбоді", value: "bags-crossbody" },
+  { name: "Сумки класичні жіночі", value: "bags-classic" },
+  { name: "Дорожні сумки", value: "bags-travel" },
+  { name: "Вечірні клатчі", value: "bags-clatch" },
+  { name: "Гаманці", value: "bags-wallet" },
+  { name: "Рюкзаки", value: "bags-backpack" },
+  { name: "Сумки для ноутбуків", value: "bags-notebook" },
+];
 
 export const seasons = [
   {
@@ -268,11 +321,9 @@ const getNameView = (item) => {
   const view = item?.view;
   const array = view?.split("-");
 
-  const result =
-    array?.length > 2 ? array[array.length - 1] : view;
+  const result = array?.length > 2 ? array[array.length - 1] : view;
   return result;
 };
-
 
 const makeUnique = (array) => {
   const newArray = [];
@@ -306,7 +357,7 @@ export const views = (season, gender, type) => {
     for (let i in elementsOfGender) {
       const elements = menuData[filterByGender][i];
       for (let j in elements) {
-             data.push({
+        data.push({
           name: j,
           value: getNameView(menuData[filterByGender][i][j]),
         });
@@ -344,7 +395,7 @@ export const sizes = () => {
     const sizeValue = (16 + index).toString();
     return {
       id: sizeValue,
-      name: sizeValue
+      name: sizeValue,
     };
   });
 };
@@ -360,7 +411,7 @@ export const materialList = [
     value: "2",
     filterName: "Екошкіра",
   },
-    {
+  {
     name: "Текстиль",
     value: "4",
     filterName: "Текстиль",
@@ -388,7 +439,7 @@ export const colorsList = [
     value: "16",
     filterName: "коричневий",
   },
-    {
+  {
     name: "сірий",
     value: "29",
     filterName: "сірий",
@@ -404,7 +455,7 @@ export const sortList = [
     name: "ціною з навищої",
     value: "priceDown",
   },
-  { name: "популярністю", value: "popular"},
+  { name: "популярністю", value: "popular" },
   { name: "новинки", value: "new" },
 ];
 

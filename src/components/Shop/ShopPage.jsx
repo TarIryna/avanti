@@ -5,10 +5,8 @@ import { useUserSession } from "@/fetchActions/user/useUser";
 import { shopEmails } from "@/data";
 import { shopsData } from "./data";
 import * as S from "./styles";
-import { useRouter } from "next/navigation";
 
 const ShopPage = () => {
-      const router = useRouter();
       const shops = shopsData.filter(i => i.isShop === true || i.source)
   // const { data: user, isLoading, isError } = useUserSession();
   // const [isAdmin, setIsAdmin] = useState(false);
@@ -25,8 +23,9 @@ const ShopPage = () => {
         <S.Title>МАГАЗИН ОНЛАЙН</S.Title>
         <S.MenuList>
           {shops.map((i) => (
-                 <S.MenuShopButton key={i.id} onClick={() => router.push(`/shop/${i.id}`)}>{i.source ? i.adress : i.name}</S.MenuShopButton>
+                 <S.MenuShopButton as="a" key={i.id} href={`/shop/${i.id}`} target="_blank" rel="noopener noreferrer">{i.source ? i.adress : i.name}</S.MenuShopButton>
                 ))}
+          <S.MenuShopButton as="a" href="/base/revalue" target="_blank" rel="noopener noreferrer">Переоцінка</S.MenuShopButton>
         </S.MenuList>
         
       {/* ) : ( */}

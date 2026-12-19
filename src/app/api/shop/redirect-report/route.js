@@ -30,7 +30,8 @@ export const GET = async (request) => {
     }
     await connectToDB();
     let candidates = null;
-    const seasons = mode === 'stock' ? getSeasonPriorityByDate(now) : [];
+    // Classic shoes are eligible for transfers year-round.
+    const seasons = mode === 'stock' ? [...new Set([...getSeasonPriorityByDate(now), 18])] : [];
     const filter = {
       $or: [
         { 'sizes_all.1': { $elemMatch: { q: { $gt: 1 } } } },

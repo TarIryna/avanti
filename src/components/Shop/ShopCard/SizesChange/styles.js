@@ -50,6 +50,23 @@ export const ButtonAsk = styled.div`
   justify-content: center;
 `;
 
+export const GroupLabel = styled.label`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+
+  select {
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font: inherit;
+  }
+`;
+
 export const SizesWrapper = styled.div`
   display: flex;
   flex-direction: column;

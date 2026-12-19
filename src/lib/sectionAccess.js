@@ -1,5 +1,4 @@
 import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 
 export async function getSectionAccess(allowedEmails, session = undefined) {
@@ -10,12 +9,6 @@ export async function getSectionAccess(allowedEmails, session = undefined) {
     (allowedEmail) => allowedEmail.trim().toLowerCase() === email
   );
   return isAllowed ? "allowed" : "forbidden";
-}
-
-export async function requireSectionAccess(allowedEmails) {
-  if (await getSectionAccess(allowedEmails) !== "allowed") {
-    redirect("/");
-  }
 }
 
 export async function denyApiAccess(allowedEmails, session = undefined) {

@@ -2,7 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import ImageWrapper from "@/components/Product/ImageWrapper";
 import { shopEmails } from "@/data/emails";
-import { requireSectionAccess } from "@/lib/sectionAccess";
+import { getSectionAccess } from "@/lib/sectionAccess";
+import SectionAccessNotice from "@/components/SectionAccessNotice";
 import Order from "@/models/order";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
@@ -80,7 +81,8 @@ function orderTime(order) {
 }
 
 export default async function OnlineOrderQueue() {
-  await requireSectionAccess(shopEmails);
+  const access = await getSectionAccess(shopEmails);
+  if (access !== "allowed") return <SectionAccessNotice access={access} section="Замовлення" />;
 
   const sources = Object.keys(loaders);
   const results = await Promise.allSettled(sources.map((source) => loaders[source]()));

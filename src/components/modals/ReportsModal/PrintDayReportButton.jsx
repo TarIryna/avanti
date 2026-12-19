@@ -36,6 +36,11 @@ const printStyles = `
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .day-report-operations thead { display: table-row-group; }
+  .day-report-photo { position: relative; width: 100%; height: 12mm; }
+  .day-report-photo img { object-fit: contain; }
+  .day-report-stock { margin: 1mm 0; border-top: 1px solid #bbb; }
+  .day-report-stock span { display: inline-block; margin-left: 1mm; }
+  .with-stock sub { font-size: 0.75em; line-height: 0; vertical-align: sub; margin-left: 1px; }
   tr { break-inside: avoid; }
   tr.day-report-group { break-after: avoid; }
   th, td { border: 0.2mm solid #aaa; padding: 0.6mm; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
@@ -53,7 +58,7 @@ export default function PrintDayReportButton({ reportRef }) {
     frame.title = "Друк звіту за день";
     frame.setAttribute("aria-hidden", "true");
     Object.assign(frame.style, { position: "fixed", width: "0", height: "0", border: "0" });
-    frame.addEventListener("load", () => {
+    frame.addEventListener("load", async () => {
       const printWindow = frame.contentWindow;
       const printDocument = frame.contentDocument;
       const style = printDocument.createElement("style");
@@ -63,6 +68,10 @@ export default function PrintDayReportButton({ reportRef }) {
       printDocument.head.append(style);
       Object.assign(printDocument.body.style, { fontFamily, fontSize, lineHeight });
       printDocument.body.append(printDocument.adoptNode(report));
+      await Promise.allSettled(Array.from(printDocument.images, image => {
+        image.loading = "eager";
+        return image.decode();
+      }));
       printWindow.addEventListener("afterprint", () => frame.remove(), { once: true });
       printWindow.focus();
       printWindow.print();

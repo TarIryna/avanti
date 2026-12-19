@@ -1,8 +1,10 @@
 import { shopEmails } from "@/data/emails";
-import { requireSectionAccess } from "@/lib/sectionAccess";
+import { getSectionAccess } from "@/lib/sectionAccess";
+import SectionAccessNotice from "@/components/SectionAccessNotice";
 
 export default async function ShopLayout({ children }) {
-  await requireSectionAccess(shopEmails);
+  const access = await getSectionAccess(shopEmails);
+  if (access !== "allowed") return <SectionAccessNotice access={access} section="Магазин" />;
 
   return children;
 }

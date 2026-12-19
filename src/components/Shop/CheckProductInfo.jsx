@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import * as S from './styles'
 import { getVendor } from '@/data/getData'
 import { Button } from '../ui'
+import { checkDefects, defectHighlight } from "./defectHighlight";
 import toast from 'react-hot-toast'
 
 const CheckProductInfo = ({data, isImage, isSmall, setDiscount, setComment, onRemove, index}) => {
@@ -35,7 +36,7 @@ const CheckProductInfo = ({data, isImage, isSmall, setDiscount, setComment, onRe
             <S.CheckText>Код товару: {data.code}</S.CheckText>
             <S.CheckText>Марка: {getVendor(data.vendor)}</S.CheckText>
             <S.CheckText>Модель: {data.model}</S.CheckText>
-            <S.CheckText>Розмір: {item.size}</S.CheckText>
+            <S.CheckText {...defectHighlight(!isSmall && item[checkDefects])}>Розмір: {item.size}</S.CheckText>
             <S.CheckText>Кількість: {item.q}</S.CheckText>
             {data.price2 &&<S.CheckText>Перша ціна: <S.Uplined>{data.price2} грн</S.Uplined></S.CheckText> }
             <S.CheckText bold>Ціна: {data.salePrice} грн</S.CheckText>

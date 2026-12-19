@@ -12,6 +12,7 @@ const CustomSelect = ({
   onChange,
   onKeyDown,
   keyboardNavigation = false,
+  showAllOnSelection = false,
   searchRef,
   value: externalValue, // Переименовали внешний проп
   defaultValue,        // Новый проп для дефолтного значения
@@ -96,6 +97,7 @@ const normalizedOptions = useMemo(() => {
   const visibleOptions = useMemo(() => {
     let list = normalizedOptions;
     if (!isMulti && !isInput && selectedOptions) return list;
+    if (showAllOnSelection && selectedOptions && query === selectedOptions.name) return list;
     if (query) {
       const search = query.toLowerCase();
       list = list.filter(({ name }) => {
@@ -104,7 +106,7 @@ const normalizedOptions = useMemo(() => {
       });
     }
     return list;
-  }, [normalizedOptions, query, isMulti, isInput, selectedOptions, matchSubstring]);
+  }, [normalizedOptions, query, isMulti, isInput, selectedOptions, matchSubstring, showAllOnSelection]);
 
   // Синхронизация текста в инпуте
   useEffect(() => {

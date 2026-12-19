@@ -84,10 +84,10 @@ export default function StaffSectionDialog() {
       <nav aria-label="Робочі розділи">
         <Button as={Link} href="/admin" onClick={close}>Замовлення з сайту</Button>
         <div className="shops">
-          <Button as={Link} href="/shop/1" onClick={close}>А1</Button>
-          <Button as={Link} href="/shop/2" onClick={close}>А2</Button>
+          <Button as="a" href="/shop/1">А1</Button>
+          <Button as="a" href="/shop/2">А2</Button>
         </div>
-        <Button as={Link} href="/base" onClick={close}>База</Button>
+        <Button as="a" href="/base">База</Button>
       </nav>
     </Dialog>
   );
