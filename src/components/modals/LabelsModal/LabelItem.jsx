@@ -1,7 +1,7 @@
 import * as S from "./styles";
 import { getColorById, getVendor } from "@/data/getData";
 
-import { getLabelSizes, isOneSize } from "@/helpers/labelSizes";
+import { getLabelSizes, getLabelStock, isOneSize } from "@/helpers/labelSizes";
 
 const LabelItem = ({ item, shop }) => {
   const isDiscounted = Number(item.price) > 0 && Number(item.price2) > 0;
@@ -9,8 +9,7 @@ const LabelItem = ({ item, shop }) => {
   const shopSizes = sizesByShop[String(shop)] ?? [];
   const sizes = getLabelSizes(item.sizesGroup, shopSizes);
   const hideSizes = !sizes.length && (Number(item.sizesGroup) === 20 || shopSizes.some(({ size }) => isOneSize(size)));
-  const getShopQuantity = (shopId) => (sizesByShop[shopId] ?? [])
-    .reduce((total, size) => total + (Number(size.q) || 0), 0);
+  const getShopQuantity = (shopId) => getLabelStock(item, shopId);
   const otherShop = String(shop) === "1" ? "2" : String(shop) === "2" ? "1" : null;
   const printedAt = new Date().toLocaleDateString("uk-UA");
   const primaryCode = String(item.code ?? "").trim();

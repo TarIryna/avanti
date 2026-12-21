@@ -5,6 +5,7 @@ import * as S from "./styles";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import LabelItem from "./LabelItem";
+import { getLabelStock } from "@/helpers/labelSizes";
 import Head from "../components/Head/Head";
 
 const LabelsModal = create(({ id, shop, queueShop }) => {
@@ -80,11 +81,12 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
     }
   };
 
+  const availableLabels = labels.filter(item => getLabelStock(item, sizeShop) > 0);
   const allGroups = [
     {
       shopId: 0,
       title: "Цінники з бази (shop: 0)",
-      items: labels.filter((item) => Number(item.labelShop ?? 0) === 0),
+      items: availableLabels.filter((item) => Number(item.labelShop ?? 0) === 0),
     },
     ...(currentShop === 0
       ? []
@@ -92,7 +94,7 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
           {
             shopId: currentShop,
             title: `Ценники магазина ${currentShop} (shop: ${currentShop})`,
-            items: labels.filter(
+            items: availableLabels.filter(
               (item) => Number(item.labelShop) === currentShop,
             ),
           },
@@ -204,7 +206,7 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
               );
             })}
           </S.PrintGroups>
-          {!labels.length && (
+          {!groups.some(group => group.items.length) && (
             <p style={{ padding: 16 }}>Немає цінників для друку.</p>
           )}
         </S.ModalContainer>

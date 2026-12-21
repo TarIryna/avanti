@@ -2,6 +2,11 @@ import { getSizesList } from "../data/sizes.js";
 
 export const isOneSize = size => String(size ?? "").trim().toLowerCase() === "один розмір";
 
+export function getLabelStock(item, shop) {
+  const rows = item.sizes_all?.[shop] ?? [];
+  return rows.reduce((total, row) => total + (Number(row.q) || 0), 0);
+}
+
 export function getLabelSizes(group, stock) {
   const template = getSizesList({ sizesGroup: Number(group) }) ?? [];
   const quantities = new Map();
