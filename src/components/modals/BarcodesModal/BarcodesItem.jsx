@@ -11,7 +11,7 @@ const BarcodesItem = ({ item }) => {
       <S.InfoCell><span>{getColorById(item.color, "ukr")}</span></S.InfoCell>
     </S.InfoRow>
     <Code39 value={item.code} />
-    <S.Text>{item.code}</S.Text>
+    <S.Text data-wide={/^\d{1,8}$/.test(item.code) || undefined}>{item.code}</S.Text>
   </S.Container>
 );
 }

@@ -98,7 +98,7 @@ export const Container = styled.div`
   box-sizing: border-box;
   width: 30mm;
   height: 21.8mm;
-  padding: 1.5mm 2.6mm 0.5mm;
+  padding: 0.5mm 2.6mm 1.5mm;
   border: 0.1mm solid #ddd;
   display: flex;
   flex-direction: column;
@@ -111,8 +111,9 @@ export const Container = styled.div`
   @media print {
     height: 21.8mm !important;
     overflow: hidden !important;
-    border-color: transparent;
-    padding: 2mm 3mm 1.5mm;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    padding: 1mm 3mm 2.5mm;
   }
 `;
 
@@ -158,6 +159,10 @@ export const InfoCell = styled.div`
 
 export const Text = styled.div`
   margin-top: 0.2mm;
+  &[data-wide] {
+    letter-spacing: 0.08em;
+    transform: scaleX(1.4);
+  }
   font-size: 9pt;
   font-weight: 700;
   line-height: 1;

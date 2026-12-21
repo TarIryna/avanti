@@ -1,18 +1,13 @@
 import * as S from "./styles";
 import { getColorById, getVendor } from "@/data/getData";
 
-const isOneSize = (size) => String(size ?? "").trim().toLowerCase() === "один розмір";
+import { getLabelSizes, isOneSize } from "@/helpers/labelSizes";
 
 const LabelItem = ({ item, shop }) => {
   const isDiscounted = Number(item.price) > 0 && Number(item.price2) > 0;
   const sizesByShop = item.sizes_all ?? {};
   const shopSizes = sizesByShop[String(shop)] ?? [];
-  const sizes = Object.values(shopSizes.reduce((bySize, entry) => {
-    if (!entry.size || isOneSize(entry.size) || Number(entry.q) <= 0) return bySize;
-    const key = String(entry.size);
-    bySize[key] = { size: entry.size, quantity: (bySize[key]?.quantity ?? 0) + Number(entry.q) };
-    return bySize;
-  }, {})).sort((a, b) => String(a.size).localeCompare(String(b.size), undefined, { numeric: true }));
+  const sizes = getLabelSizes(item.sizesGroup, shopSizes);
   const hideSizes = !sizes.length && (Number(item.sizesGroup) === 20 || shopSizes.some(({ size }) => isOneSize(size)));
   const getShopQuantity = (shopId) => (sizesByShop[shopId] ?? [])
     .reduce((total, size) => total + (Number(size.q) || 0), 0);
@@ -41,13 +36,19 @@ const LabelItem = ({ item, shop }) => {
         <S.LabelModel>{getColorById(item.color, 'ukr') || "—"}</S.LabelModel>
       </S.Flex>
 
-      <S.LabelSizes aria-hidden={hideSizes || undefined}>
+      <S.LabelSizes
+        aria-hidden={hideSizes || undefined}
+        data-count={sizes.length}
+        data-dense={sizes.length > 8 || undefined}
+      >
         {hideSizes ? null : sizes.length
           ? sizes.map(({ size, quantity }) => (
               <S.SizeCell key={size}>
-                <S.SizeValue>{size}
-                  <S.SizeQuantity>{quantity}</S.SizeQuantity>
-                </S.SizeValue>
+                {quantity > 0 && (
+                  <S.SizeValue data-long={size.length > 2 || undefined}>{size}
+                    <S.SizeQuantity>{quantity}</S.SizeQuantity>
+                  </S.SizeValue>
+                )}
               </S.SizeCell>
             ))
           : "—"}

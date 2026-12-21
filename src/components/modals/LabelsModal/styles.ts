@@ -93,7 +93,6 @@ export const ModalContainer = styled.div`
   .print-root {
     width: 210mm;
   }
-
 `;
 
 export const PrintGroups = styled.div`
@@ -169,7 +168,9 @@ export const Container = styled.div`
   font-family: Arial, sans-serif;
   color: #111;
 
-  @media print { border-color: #ddd; }
+  @media print {
+    border-color: #ddd;
+  }
 `;
 
 export const Text = styled.div`
@@ -222,6 +223,17 @@ export const LabelModel = styled.div`
 `;
 
 export const LabelSizes = styled.div`
+  &[data-count="7"] {
+    --size-font: 7.5pt;
+    --long-size-font: 5pt;
+  }
+
+  &[data-dense] {
+    gap: 0.2mm;
+    --size-font: 6pt;
+    --long-size-font: 4pt;
+    --quantity-position: static;
+  }
   min-width: 0;
   height: 5mm;
   display: flex;
@@ -255,20 +267,26 @@ export const SizeCell = styled.span`
 `;
 
 export const SizeValue = styled.span`
-  font-size: 8.5pt;
+  font-size: var(--size-font, 8.5pt);
+  &[data-long] {
+    --quantity-position: static;
+    font-size: var(--long-size-font, 5.5pt);
+    letter-spacing: -0.04em;
+  }
   font-weight: 700;
   position: relative;
 `;
 
 export const SizeQuantity = styled.span`
   flex: 0 0 auto;
-  font-size: 5pt;
+  display: block;
+  text-align: center;
+  font-size: 4.5pt;
   font-weight: 700;
-  position: absolute;
+  position: var(--quantity-position, absolute);
   bottom: -2px;
-  right: -5px;
+  right: -4px;
 `;
-
 
 export const StockCounts = styled.div`
   flex: 1;
@@ -335,4 +353,4 @@ export const Flex = styled.div`
   gap: 1mm;
   box-sizing: border-box;
   padding-top: 0.5mm;
-`
+`;
