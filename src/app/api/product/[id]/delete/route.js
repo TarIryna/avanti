@@ -1,13 +1,9 @@
 import { baseEmails } from "@/data/emails";
-import { deleteUploadedProductImage, getManagedProductImageId } from "@/lib/productImageUpload";
+import { deleteUploadedProductImage } from "@/lib/productImageUpload";
 import { denyApiAccess } from "@/lib/sectionAccess";
+import { imageIds, isPhotoReferenced } from "@/lib/productPhotoReferences";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
-
-const escapePattern = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const imageIds = (product) => new Set(
-  [...(product.images ?? []), product.small_image].map(getManagedProductImageId).filter(Boolean)
-);
 
 export async function DELETE(_request, { params }) {
   const denial = await denyApiAccess(baseEmails);
@@ -24,13 +20,7 @@ export async function DELETE(_request, { params }) {
     let deletedPhotos = 0;
     let sharedPhotos = 0;
     for (const publicId of imageIds(product)) {
-      const encodedId = publicId.split("/").map(encodeURIComponent).join("/");
-      const pattern = new RegExp(`(?:/)(?:${escapePattern(publicId)}|${escapePattern(encodedId)})\\.[a-z0-9]+(?:[?#]|$)`, "i");
-      const productsWithPhoto = await Product.find({
-        _id: { $ne: product._id },
-        $or: [{ images: pattern }, { small_image: pattern }],
-      }).select("images small_image").lean();
-      if (productsWithPhoto.some((entry) => imageIds(entry).has(publicId))) {
+      if (await isPhotoReferenced(publicId, product._id)) {
         sharedPhotos += 1;
         continue;
       }

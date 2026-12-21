@@ -16,13 +16,17 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
   const [pendingPrint, setPendingPrint] = useState(null);
   const currentShop = shop == null ? 0 : Number(shop);
   const selectedShop = queueShop == null ? null : Number(queueShop);
+  const [baseShop, setBaseShop] = useState(1);
+  const sizeShop = currentShop || baseShop;
 
   useEffect(() => {
     const getLabels = async () => {
       try {
         const requestedShop = selectedShop ?? currentShop;
         const exactQuery = selectedShop === null ? "" : "&exact=1";
-        const response = await fetch(`/api/shop/labels?shop=${encodeURIComponent(requestedShop)}${exactQuery}`);
+        const response = await fetch(
+          `/api/shop/labels?shop=${encodeURIComponent(requestedShop)}${exactQuery}`,
+        );
         const result = await response.json();
         setLabels(Array.isArray(result) ? result : []);
       } catch (error) {
@@ -41,16 +45,32 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
     return () => window.clearTimeout(timer);
   }, [pendingPrint]);
 
-  const deleteLabels = async (targetShop = selectedShop ?? currentShop, includeGlobal = false) => {
-    const scope = includeGlobal && targetShop !== 0 ? [0, targetShop].join(" + ") : String(targetShop);
-    if (!window.confirm(`Удалить все ценники для shop: ${scope}?`)) return;
+  const deleteLabels = async (
+    targetShop = selectedShop ?? currentShop,
+    { includeGlobal = false, oldOnly = false } = {},
+  ) => {
+    const scope =
+      includeGlobal && targetShop !== 0
+        ? [0, targetShop].join(" + ")
+        : String(targetShop);
+    const question = oldOnly
+      ? "Видалити цінники із базы за попередні дні? Цінники за сьогодні залишаться."
+      : `Видалити всі ценники для shop: ${scope}?`;
+    if (!window.confirm(question)) return;
 
     setIsClearing(true);
     try {
-      const includeGlobalQuery = includeGlobal && targetShop !== 0 ? "&includeGlobal=1" : "";
-      const response = await fetch(`/api/shop/labels?shop=${targetShop}${includeGlobalQuery}`, { method: "DELETE" });
+      const query = new URLSearchParams({ shop: String(targetShop) });
+      if (includeGlobal && targetShop !== 0) query.set("includeGlobal", "1");
+      if (oldOnly) query.set("oldOnly", "1");
+      const response = await fetch(`/api/shop/labels?${query}`, {
+        method: "DELETE",
+      });
       const result = await response.json();
-      if (!response.ok) throw new Error(result?.error || "Не удалось очистить очередь ценников");
+      if (!response.ok)
+        throw new Error(
+          result?.error || "Не удалось очистить очередь ценников",
+        );
       toast.success(`Удалено ценников: ${result.deletedCount ?? 0}`);
       setRefreshKey((current) => current + 1);
     } catch (error) {
@@ -66,15 +86,22 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
       title: "Цінники з бази (shop: 0)",
       items: labels.filter((item) => Number(item.labelShop ?? 0) === 0),
     },
-    ...(currentShop === 0 ? [] : [{
-      shopId: currentShop,
-      title: `Ценники магазина ${currentShop} (shop: ${currentShop})`,
-      items: labels.filter((item) => Number(item.labelShop) === currentShop),
-    }]),
+    ...(currentShop === 0
+      ? []
+      : [
+          {
+            shopId: currentShop,
+            title: `Ценники магазина ${currentShop} (shop: ${currentShop})`,
+            items: labels.filter(
+              (item) => Number(item.labelShop) === currentShop,
+            ),
+          },
+        ]),
   ];
-  const groups = selectedShop === null
-    ? allGroups
-    : allGroups.filter((group) => group.shopId === selectedShop);
+  const groups =
+    selectedShop === null
+      ? allGroups
+      : allGroups.filter((group) => group.shopId === selectedShop);
 
   const printGroup = (shopId) => {
     setPrintShop(shopId);
@@ -84,15 +111,32 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
   return (
     <ReactModal id={id} closeOnClickOutside={false}>
       <Wrapper className="labels-print-wrapper">
-        {visible && <S.PrintGlobalStyles containerClass="labels-print-root" toolbarClass="labels-print-toolbar" />}
+        {visible && (
+          <S.PrintGlobalStyles
+            containerClass="labels-print-root"
+            toolbarClass="labels-print-toolbar"
+          />
+        )}
         <S.ModalContainer className="labels-modal-container">
           <div className="labels-print-toolbar print-toolbar">
             <Head close={remove} title="Друк цінників" />
-            <S.ClearButton type="button" disabled={isClearing} onClick={() => deleteLabels()}>
-              {isClearing ? "Очищаем…" : `Очистить shop: ${selectedShop ?? currentShop}`}
+            <S.ClearButton
+              type="button"
+              disabled={isClearing}
+              onClick={() => deleteLabels()}
+            >
+              {isClearing
+                ? "Очищаем…"
+                : `Очистить shop: ${selectedShop ?? currentShop}`}
             </S.ClearButton>
-            {currentShop !== 0 && (
-              <S.ClearButton type="button" disabled={isClearing} onClick={() => deleteLabels(currentShop, true)}>
+            {currentShop !== 0 && selectedShop !== 0 && (
+              <S.ClearButton
+                type="button"
+                disabled={isClearing}
+                onClick={() =>
+                  deleteLabels(currentShop, { includeGlobal: true })
+                }
+              >
                 Очистить shop: 0 + {currentShop}
               </S.ClearButton>
             )}
@@ -100,24 +144,56 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
 
           <S.PrintGroups className="labels-print-groups">
             {groups.map((group) => {
-              const pages = Array.from({ length: Math.ceil(group.items.length / 40) }, (_, pageIndex) =>
-                group.items.slice(pageIndex * 40, (pageIndex + 1) * 40)
+              const pages = Array.from(
+                { length: Math.ceil(group.items.length / 40) },
+                (_, pageIndex) =>
+                  group.items.slice(pageIndex * 40, (pageIndex + 1) * 40),
               );
               return (
                 <S.PrintGroup key={group.shopId} className="labels-print-group">
                   <S.PrintGroupHeader className="labels-print-group-header">
-                    <S.PrintGroupTitle>{group.title} · {group.items.length}</S.PrintGroupTitle>
-                    <S.PrintButton type="button" disabled={!group.items.length} onClick={() => printGroup(group.shopId)}>
-                      {group.shopId === 0 ? "Друк цінників з бази" : `Друк цінників магазину ${group.shopId}`}
+                    <S.PrintGroupTitle>
+                      {group.title} · {group.items.length}
+                    </S.PrintGroupTitle>
+                    {group.shopId === 0 && (
+                      <label>
+                        Розміри магазину{" "}
+                        {currentShop ? `А${currentShop}` : (
+                          <select value={baseShop} onChange={event => setBaseShop(Number(event.target.value))}>
+                            <option value={1}>А1</option>
+                            <option value={2}>А2</option>
+                          </select>
+                        )}
+                      </label>
+                    )}
+                    {group.shopId === 0 && (
+                      <S.ClearButton
+                        type="button"
+                        disabled={isClearing}
+                        onClick={() => deleteLabels(0, { oldOnly: true })}
+                      >
+                        Видалити старі
+                      </S.ClearButton>
+                    )}
+                    <S.PrintButton
+                      type="button"
+                      disabled={!group.items.length}
+                      onClick={() => printGroup(group.shopId)}
+                    >
+                      {group.shopId === 0
+                        ? "Друк цінників з бази"
+                        : `Друк цінників магазину ${group.shopId}`}
                     </S.PrintButton>
                   </S.PrintGroupHeader>
-                  <div className={`labels-print-root print-root${printShop === group.shopId ? " print-selected" : ""}`}>
+                  <div
+                    className={`labels-print-root print-root${printShop === group.shopId ? " print-selected" : ""}`}
+                  >
                     {pages.map((page, pageIndex) => (
                       <S.Page key={pageIndex}>
                         {page.map((item, itemIndex) => (
                           <LabelItem
                             item={item}
-                            shop={Number(item.labelShop ?? 0) === 0 ? undefined : item.labelShop}
+                            shop={group.shopId || sizeShop}
                             key={`${item.code}-${group.shopId}-${pageIndex}-${itemIndex}`}
                           />
                         ))}
@@ -128,7 +204,9 @@ const LabelsModal = create(({ id, shop, queueShop }) => {
               );
             })}
           </S.PrintGroups>
-          {!labels.length && <p style={{ padding: 16 }}>Немає цінників для друку.</p>}
+          {!labels.length && (
+            <p style={{ padding: 16 }}>Немає цінників для друку.</p>
+          )}
         </S.ModalContainer>
       </Wrapper>
     </ReactModal>

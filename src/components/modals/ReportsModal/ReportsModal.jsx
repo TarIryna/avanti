@@ -105,7 +105,7 @@ const ReportsModal = create(({ id, report: initialReport, shop, photoReport = fa
                 <S.TitleText>{formattedDate} · А{shop}</S.TitleText>
                 <strong>Усього за день · {formatMoney(totalSum)} грн</strong>
               </S.TitleBlock>
-              <S.Operations>
+              <S.Operations className="photo-report">
                 <Operations operations={report.operations} withPhotos />
               </S.Operations>
             </>

@@ -2,7 +2,7 @@ import { InputControl } from '@/components/ui/Input/Input';
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 
-function ImageUploader({ onUpload, code, onSuccess }) {
+function ImageUploader({ onUpload, code, onSuccess, onBusyChange }) {
   const inputRef = useRef();
   const [uploading, setUploading] = useState(false);
 
@@ -12,7 +12,9 @@ function ImageUploader({ onUpload, code, onSuccess }) {
     if (!files.length) return;
 
     setUploading(true);
+    onBusyChange?.(true);
     const urls = [];
+    let thumbnail;
     try {
       for (const file of files) {
         const formData = new FormData();
@@ -24,6 +26,7 @@ function ImageUploader({ onUpload, code, onSuccess }) {
         if (!response.ok || !data?.originalUrl) {
           throw new Error(data?.error || "Не вдалося завантажити фото.");
         }
+        if (!urls.length) thumbnail = data.lowQualityUrl;
         urls.push(data.originalUrl);
       }
       toast.success("Фото додано");
@@ -32,8 +35,9 @@ function ImageUploader({ onUpload, code, onSuccess }) {
       toast.error(uploaded + error.message);
     } finally {
       setUploading(false);
+      onBusyChange?.(false);
       if (urls.length) {
-        onUpload(urls);
+        onUpload(urls, thumbnail);
         onSuccess?.();
       }
     }
@@ -52,6 +56,7 @@ function ImageUploader({ onUpload, code, onSuccess }) {
       <InputControl
         ref={inputRef}
         type="file"
+        accept="image/*"
         multiple
         hidden
         onChange={uploadFiles}

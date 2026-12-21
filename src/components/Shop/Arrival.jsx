@@ -184,7 +184,7 @@ const queueTodayLabels = async () => {
             <S.CheckButton type="button" onClick={() => showLabels({ shop, queueShop: shop })}>
               Друк цінників
             </S.CheckButton>
-            <S.CheckButton type="button" onClick={() => showLabels({ queueShop: 0 })}>
+            <S.CheckButton type="button" onClick={() => showLabels({ shop, queueShop: 0 })}>
               Цінники з бази
             </S.CheckButton>
           </S.ButtonsConatainer>

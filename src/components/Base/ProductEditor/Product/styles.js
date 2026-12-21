@@ -56,7 +56,48 @@ export const Flex = styled.div`
   }
 `
 
+export const Thumbnails = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
+
+  button {
+    position: relative;
+    aspect-ratio: 1;
+    background: white;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  button[aria-pressed="true"] { border-color: #185493; }
+  img { object-fit: contain; }
+`;
+
+export const PhotoActions = styled.fieldset`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+
+  button {
+    background: white;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  button + input + button { color: #b42318; }
+  &:disabled button { opacity: .6; cursor: wait; }
+`;
+
 export const Column = styled.div`
+    width: min(400px, 36%);
+    flex-shrink: 0;
+    align-self: flex-start;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -67,8 +108,8 @@ export const Column = styled.div`
 `
 
 export const ImageWrapper = styled.div`
-    width: 400px;
-    height: 400px;
+    width: 100%;
+    aspect-ratio: 1;
     position: relative;
 
     img {

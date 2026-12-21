@@ -8,13 +8,13 @@ import { useMemo, useState } from 'react';
 import { accessoires } from '@/data/accesoires';
 import toast from 'react-hot-toast';
 import ShopCard from '../../../Shop/ShopCard/ShopCard';
-import Image from 'next/image';
+import ProductPhotos from './ProductPhotos';
 import { companies } from '@/data/companies';
 import SizesEditor from '../Sizes/SizesEditor';
 
 const ProductEditorPage = () => {
   const [list, setList ] = useState([]);
-  const [image, setImage] = useState("");
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [product, setProduct] = useState(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
 
@@ -40,7 +40,6 @@ const ProductEditorPage = () => {
       if (!response.ok) throw new Error(result.error || "Не вдалося видалити товар.");
 
       setProduct(null);
-      setImage("");
       setList((previous) => previous.filter((item) => String(item.code) !== String(code)));
       setForm({});
       toast.success(result.sharedPhotos ? "Товар видалено. Спільні фото збережено." : "Товар видалено.");
@@ -100,7 +99,6 @@ const onChangeCode = async (e) => {
       return;
     }
 
-    setImage(foundProduct.small_image ?? foundProduct.images?.[0] ?? "")
     setForm(foundProduct)
     setProduct(foundProduct)
 
@@ -142,13 +140,13 @@ const type = watch('type');
 const isVisibleAccessoires = useMemo(() => type === 9, [type])
 
 const onSetProductFromList = (product) => {
-   setImage(product.small_image ?? product.images?.[0] ?? "")
    setProduct(product)
    setForm(product)
    setList([])
 }
 
   const onSubmit = async(data) => {
+    if (photoBusy) return;
     const product = {...data}
 
     Object.keys(product).forEach(key => {
@@ -170,7 +168,7 @@ const onSetProductFromList = (product) => {
         await response.json();
         toast.success("Успешно изменен товар")
         setForm({});
-        setImage("")
+        setProduct(null)
     }catch(e){
          console.error(e)
       }
@@ -628,9 +626,9 @@ const onSetProductFromList = (product) => {
 </Row>
 </Flex>
   <S.ButtonsWrapper>
-          <Button type="submit" width="200" disabled={deletingProduct}>Изменить товар</Button>
+          <Button type="submit" width="200" disabled={deletingProduct || photoBusy}>Изменить товар</Button>
           {product && (
-            <Button type="button" variant="danger" loading={deletingProduct} onClick={deleteProduct}>
+            <Button type="button" variant="danger" disabled={photoBusy} loading={deletingProduct} onClick={deleteProduct}>
               Видалити товар
             </Button>
           )}
@@ -643,24 +641,26 @@ const onSetProductFromList = (product) => {
               isBorder
               {...register("copyMediaCode")}
             />
-            <Button type="button" onClick={onCopyMedia}>
+            <Button type="button" disabled={photoBusy} onClick={onCopyMedia}>
               {"Скопировать ссылки фото и видео"}
             </Button>
           </S.MediaCopy>
 
-          <Button type="button" onClick={onCreateSeasonCopy}>
+          <Button type="button" disabled={photoBusy} onClick={onCreateSeasonCopy}>
             {"Создать копию на новый сезон"}
           </Button>
         </S.ButtonsWrapper>
 
         </S.Form>
       </FormProvider>
-      {image && (
-        <S.Column>
-          <S.ImageWrapper>
-            <Image src={image} alt="image" fill />
-          </S.ImageWrapper>
-        </S.Column>
+      {product && (
+        <ProductPhotos
+          key={product.code}
+          product={product}
+          busy={photoBusy || deletingProduct}
+          setBusy={setPhotoBusy}
+          onChange={media => setProduct(current => current?.code === product.code ? { ...current, ...media } : current)}
+        />
       )}
       </Flex>
       {product && <SizesEditor product={product} key={product.code} />}

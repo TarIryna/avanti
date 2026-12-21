@@ -93,6 +93,13 @@ export const Date = styled.div`
   }
 `;
 export const Operations = styled.div`
+  &.photo-report {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    table { min-width: 1000px; }
+  }
+
   @media screen and (max-width: 767px) {
     min-width: 0;
     max-width: 100%;

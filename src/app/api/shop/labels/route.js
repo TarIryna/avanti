@@ -3,6 +3,7 @@ import { denyApiAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { publicProductProjection } from "@/lib/productProjection";
 import Label from "@/models/label";
+import { getKyivDateKey, getRedirectReportRange } from "@/helpers/redirectReport";
 import { connectToDB } from "@/utils/database";
 
 export const dynamic = "force-dynamic";
@@ -82,7 +83,6 @@ export const POST = async (request) => {
   }
 };
 
-// 2. Удаление ВСЕХ записей из таблицы labels
 export const DELETE = async (request) => {
   const denial = await denyApiAccess([...baseEmails, ...shopEmails]);
   if (denial) return denial;
@@ -90,14 +90,15 @@ export const DELETE = async (request) => {
   try {
     await connectToDB();
 
-    const shopParam = new URL(request.url).searchParams.get("shop");
+    const { searchParams } = new URL(request.url);
+    const shopParam = searchParams.get("shop");
     let filter = {};
     if (shopParam !== null) {
       const shopId = Number(shopParam);
       if (!Number.isInteger(shopId) || ![0, 1, 2].includes(shopId)) {
         return Response.json({ error: "Invalid shop" }, { status: 400 });
       }
-      const includeGlobal = new URL(request.url).searchParams.get("includeGlobal") === "1";
+      const includeGlobal = searchParams.get("includeGlobal") === "1";
       if (shopId === 0 || includeGlobal) {
         const shops = shopId === 0 ? [0] : [shopId, 0];
         filter = { $or: [
@@ -109,11 +110,20 @@ export const DELETE = async (request) => {
       }
     }
 
+    if (searchParams.has("oldOnly")) {
+      if (shopParam !== "0" || searchParams.get("oldOnly") !== "1") {
+        return Response.json({ error: "Invalid label cleanup scope" }, { status: 400 });
+      }
+      const now = new Date();
+      const today = getKyivDateKey(now);
+      const { start } = getRedirectReportRange(today, today, now);
+      filter.createdAt = { $lt: start };
+    }
     const deleteResult = await Label.deleteMany(filter);
 
     return new Response(JSON.stringify({ 
       success: true, 
-      message: "All labels deleted successfully", 
+      message: "Labels deleted successfully",
       deletedCount: deleteResult.deletedCount 
     }), {
       status: 200,

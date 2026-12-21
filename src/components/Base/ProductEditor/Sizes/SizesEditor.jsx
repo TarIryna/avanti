@@ -17,7 +17,7 @@ const [saving, setSaving] = useState(false)
 useEffect(() => {
   setSizes(getSizesObject(product))
   setTotal(product.total ?? [])
-}, [product])
+}, [product.code, product.sizesGroup, product.sizes_all, product.total])
 
   const hasSizeTemplate = Boolean(getSizesList({ sizesGroup: Number(product.sizesGroup) })?.length);
   const canInitializeSizes = hasSizeTemplate && Object.keys(sizes ?? {}).length === 0;

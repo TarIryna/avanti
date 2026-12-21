@@ -5,12 +5,8 @@ const isOneSize = (size) => String(size ?? "").trim().toLowerCase() === "оди�
 
 const LabelItem = ({ item, shop }) => {
   const isDiscounted = Number(item.price) > 0 && Number(item.price2) > 0;
-  console.log(isDiscounted)
   const sizesByShop = item.sizes_all ?? {};
-  const shopSizes = shop ? (sizesByShop[String(shop)] ?? []) : [
-    ...(sizesByShop["1"] ?? []),
-    ...(sizesByShop["2"] ?? []),
-  ];
+  const shopSizes = sizesByShop[String(shop)] ?? [];
   const sizes = Object.values(shopSizes.reduce((bySize, entry) => {
     if (!entry.size || isOneSize(entry.size) || Number(entry.q) <= 0) return bySize;
     const key = String(entry.size);

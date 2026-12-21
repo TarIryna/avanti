@@ -110,13 +110,13 @@ const Operations = ({ operations, withPhotos = false, withStock = false, shop, o
       <S.Title className="day-report-section day-report-operations-title">Операції</S.Title>
       <S.Table className={withStock ? "day-report-operations with-stock" : "day-report-operations"}>
         <colgroup>
-          {showPhoto && <col style={{ width: withStock ? "var(--report-photo-width, 7%)" : 80 }} />}
+          {showPhoto && <col style={{ width: withStock ? "var(--report-photo-width, 7%)" : 164 }} />}
           <col style={{ width: withStock ? "6%" : "8%" }} />
           <col style={{ width: "7%" }} />
           <col style={{ width: "8%" }} />
           <col span={2} style={{ width: "5%" }} />
           <col style={{ width: "4%" }} />
-          <col style={{ width: withStock ? "20%" : "26%" }} />
+          <col style={{ width: showPhoto ? "20%" : "26%" }} />
           <col style={{ width: "8%" }} />
           {!withPhotos && <col style={{ width: "7%" }} />}
           <col style={{ width: withStock ? "10%" : "11%" }} />
@@ -169,7 +169,7 @@ const Operations = ({ operations, withPhotos = false, withStock = false, shop, o
                             src={item.image || item.product?.small_image || item.product?.images?.[0] || "/default.webp"}
                             alt={`Товар ${item.code}`}
                             fill
-                            sizes={withStock ? "150px" : "72px"}
+                            sizes="150px"
                           />
                         </S.OperationPhoto>
                       </td>
