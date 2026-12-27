@@ -4,6 +4,7 @@ import { verifyPassword } from "@/helpers/verifyPassword";
 import User from "@/models/user";
 import { connectToDB } from "@/utils/database";
 import { baseEmails } from "@/data/emails";
+import { adminEmails } from "@/components/Admin/constants";
 
 const sessionMaxAge = 400 * 24 * 60 * 60;
 
@@ -62,6 +63,7 @@ export const authOptions = {
 
     async session({ session, token }) {
       session.user.id = token.id;
+      await connectToDB();
       const dbUser = await User.findById(token.id).select("-password").lean();
 
       if (dbUser) {
@@ -72,6 +74,9 @@ export const authOptions = {
       }
       const email = dbUser?.email?.trim().toLowerCase();
       session.isBaseStaff = Boolean(email && baseEmails.some(
+        (allowed) => allowed.trim().toLowerCase() === email
+      ));
+      session.canManageOrders = Boolean(email && adminEmails.some(
         (allowed) => allowed.trim().toLowerCase() === email
       ));
       return session;

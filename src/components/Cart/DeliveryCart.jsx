@@ -4,6 +4,9 @@ import { useUpdateUser } from "@/fetchActions/user/useUpdateUser";
 import { FormProvider, useForm } from "react-hook-form";
 
 import CartClientInfo from "./CartClientInfo";
+import CartList from "./CartList";
+import { useQuery } from "@tanstack/react-query";
+import { saleCheckTotal } from "@/utils/saleCheck";
 import { useState } from "react";
 import * as S from "./styles";
 import DeliveryForm from "./DeliveryForm";
@@ -37,7 +40,31 @@ const DeliveryCart = () => {
   const { data: user } = useUserSession();
   const isAuth = !!user;
   const userId = user?._id ?? user?.id
-  const { items, isLoading, clearCart, setIsSuccess, setReviewData } = useCartStore();
+  const { items: products, clearCart, setIsSuccess, setReviewData } = useCartStore();
+  const phone = (methods.watch("phone") ?? user?.phone ?? "").replace(/\D/g, "").replace(/^38(?=0\d{9}$)/, "");
+  const completePhone = /^0\d{9}$/.test(phone);
+  const lines = products.map(({ product }) => ({ product: product?._id ?? product }));
+  const prices = useQuery({
+    queryKey: ["cartPrices", phone, lines],
+    enabled: completePhone,
+    gcTime: 0,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const response = await fetch("/api/cart/prices", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: lines, phone }),
+        signal,
+      });
+      if (!response.ok) throw new Error("Не вдалося перевірити ціни");
+      return response.json();
+    },
+  });
+  const items = products.map((item, index) => {
+    const price = prices.data?.[index]?.price ?? item.price;
+    return { ...item, price, salePrice: price };
+  });
+  const checking = completePhone && (prices.isFetching || !prices.isSuccess);
 
   const { mutate: updateUser, isLoading: isUpdatingUser, isError: isErrorUpdating } = useUpdateUser();
   const { mutateAsync: confirmOrder, isPending, isError: isErrorConfirmingOrder } = useAddNewOrder();
@@ -96,6 +123,7 @@ const DeliveryCart = () => {
     return res;
 
   } catch (error) {
+    if (error.status === 409) prices.refetch();
     console.log(error);
   }
 };
@@ -134,6 +162,7 @@ const DeliveryCart = () => {
   };
 
 const onSubmit = async (e) => {
+  if (checking || !completePhone) return;
   const name = e.name ?? user?.name;
   const surname = e.surname ?? user?.surname;
   const phone = e.phone ?? user?.phone;
@@ -195,12 +224,17 @@ const onSubmit = async (e) => {
 
   return (
     <div>
+      <CartList status="new" products={products} prices={prices.data} total={saleCheckTotal(items)} />
+      {completePhone && prices.isFetching && <p role="status">Перевіряємо ціни…</p>}
+      {completePhone && prices.isError && (
+        <Button type="button" onClick={() => prices.refetch()}>Не вдалося перевірити ціни. Повторити</Button>
+      )}
       {!isAuth && <Button variant="secondary" onClick={() => showAuth({ mode: LOGIN })}>Авторизуйтесь або заповніть дані нижче</Button>}
       <FormProvider {...methods}>
         <S.Form onSubmit={handleSubmit(onSubmit)}>
           <CartClientInfo needUpdate={needUpdate} register={register} />
           <DeliveryForm register={register} />
-          <Button type="submit" size="lg" loading={isProcessing} loadingText="Обробка...">
+          <Button type="submit" size="lg" disabled={checking} loading={isProcessing} loadingText="Обробка...">
             Відправити замовлення
           </Button>
         </S.Form>

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useUserSession } from "@/fetchActions/user/useUser";
-import { adminEmails } from "./constants";
+import { useState } from "react";
+import { useSession } from "next-auth/react";
 import * as S from "./styles";
 import { OrderAdmin } from "./OrderAdmin";
 import { useQuery } from "@tanstack/react-query";
@@ -11,8 +10,8 @@ import { statuses } from "@/constants/constants";
 import { SelectControl } from "@/components/ui";
 
 const AdminPage = () => {
-  const { data: user } = useUserSession();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { data: session, status } = useSession();
+  const isAdmin = status === "authenticated" && session?.canManageOrders === true;
   const [selectedStatus, setSelectedStatus] = useState("");
 
   const {
@@ -39,9 +38,7 @@ const AdminPage = () => {
     users.push(object[user]);
   }
 
-  useEffect(() => {
-    setIsAdmin(!!user && adminEmails.includes(user.email))
-  }, [user])
+  if (status === "loading") return <p role="status">Завантаження...</p>;
 
   const visibleOrders = selectedStatus
     ? orders.filter(({ status }) =>

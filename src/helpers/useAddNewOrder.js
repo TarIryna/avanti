@@ -23,7 +23,7 @@ export const useAddNewOrder = () => {
 
       if (!res.ok) {
         const error = await res.text();
-        throw new Error(error || "Не вдалося створити замовлення");
+        throw Object.assign(new Error(error || "Не вдалося створити замовлення"), { status: res.status });
       }
       const result = await res.json();
       if (result.checkout) return result;
@@ -78,7 +78,7 @@ export const useAddNewOrder = () => {
     onError: (error) => {
       console.log(error)
       console.error("Помилка оновлення:", error);
-      toast.error("Не вдалося оновити замовлення");
+      toast.error(error.status === 409 ? "Ціни змінилися. Перевірте суму та підтвердьте замовлення ще раз." : "Не вдалося створити замовлення");
     },
   });
 };

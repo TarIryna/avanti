@@ -12,7 +12,7 @@ const CartNew = ({ products,  total }) => {
 
   return (
     <div>
-      <CartList status="new" products={products} total={total}/>
+      {!isDeliveryDataShown && <CartList status="new" products={products} total={total}/>}
       {isDeliveryDataShown ? (
         <DeliveryCart />
       ) : (

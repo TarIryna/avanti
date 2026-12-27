@@ -75,7 +75,7 @@ export const POST = async (request) => {
   {
     $facet: {
       data: [
-        { $sort: { code: 1 } }, 
+        { $sort: body.catalogSort === true ? { gender: 1, view: 1, code: 1 } : { code: 1 } },
         { $skip: (Number(page) - 1) * Number(limit) },
         { $limit: Number(limit) },
       ],

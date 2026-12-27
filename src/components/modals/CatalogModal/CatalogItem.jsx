@@ -35,12 +35,12 @@ const CatalogItem = ({ item }) => {
             <S.InfoContainer>
               {isSale ? (
                 <S.PriceWrapper>
-                  <S.LastPrice>{item.price2} грн.</S.LastPrice>
-                  <S.SalePrice>{item.price} грн.</S.SalePrice>
+                  <S.Price><S.LastPrice>{item.price2}</S.LastPrice><S.Currency>грн.</S.Currency></S.Price>
+                  <S.SalePrice>{item.price}<S.Currency>грн.</S.Currency></S.SalePrice>
                 </S.PriceWrapper>
               ) : (
                 <S.PriceContainer>
-                  <S.Price>{item.price ?? 0} грн.</S.Price>
+                  <S.Price>{item.price ?? 0}<S.Currency>грн.</S.Currency></S.Price>
                 </S.PriceContainer>
               )}
               <S.ProductFeatures>

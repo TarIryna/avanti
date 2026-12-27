@@ -62,7 +62,8 @@ export const Flex = styled.div`
 
 export const PriceWrapper = styled.div`
   display: flex;
-  gap: 30px;
+  gap: min(4vw, 30px);
+  align-items: baseline;
   margin-top: 10px;
   position: relative;
 `;
@@ -211,21 +212,28 @@ export const InfoContainer = styled.div`
 `;
 
 export const Price = styled.div`
-  font-size: 70px;
+  font-size: min(9vw, 56px);
+  white-space: nowrap;
+  line-height: 1.1;
   font-weight: 600;
   text-align: center;
   color: black;
 
   @media print {
-    font-size: 60pt; /* Пропорционально крупный шрифт для формата А4 */
+    font-size: 44pt;
   }
+`;
+
+export const Currency = styled.span`
+  margin-left: 0.25em;
+  font-size: 0.36em;
 `;
 
 export const SalePrice = styled(Price)`
   color: red;
 `;
 
-export const LastPrice = styled(Price)`
+export const LastPrice = styled.s`
   text-decoration: line-through;
 `;
 

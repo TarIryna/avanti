@@ -27,10 +27,14 @@ export async function GET(request) {
     if (!latestByCode.size) return Response.json({ products: [] });
 
     const products = await Product.find({ code: { $in: [...latestByCode.keys()] } })
-      .select("code images small_image sizesGroup sizes_all material season").lean();
+      .select("code gender view images small_image sizesGroup sizes_all material season")
+      .sort({ gender: 1, view: 1, code: 1 }).lean();
     const productsByCode = new Map(products.map((product) => [product.code, product]));
 
-    const items = [...latestByCode.values()].map(({ code, firstPrice, newPrice, firstPriceCorrection }) => {
+    // Keep historical entries for products that are no longer in the catalog.
+    const codes = [...productsByCode.keys(), ...[...latestByCode.keys()].filter(code => !productsByCode.has(code))];
+    const items = codes.map(code => {
+      const { firstPrice, newPrice, firstPriceCorrection } = latestByCode.get(code);
       const product = productsByCode.get(code);
       return {
         ...product,

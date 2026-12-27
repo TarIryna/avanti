@@ -1,3 +1,4 @@
+import { priceCart } from "@/lib/cartPricing";
 import { denyOtherUser } from "@/lib/sectionAccess";
 import Order from "@/models/order";
 import Cart from "@/models/cart";
@@ -24,43 +25,21 @@ export const POST = async (request) => {
   if (isLiqPay && (!liqPayKeys || (!liqPayKeys.sandbox && !process.env.LIQPAY_SITE_URL))) {
     return new Response("Оплата LiqPay недоступна", { status: 503 });
   }
-  if (isLiqPay && (!Array.isArray(items) || items.length === 0)) {
-    return new Response("Кошик порожній", { status: 400 });
-  }
-
   try {
     await connectToDB();
+    const quote = await priceCart(items, delivery?.phone);
+    if (!quote) return new Response("Перевірте телефон і товари", { status: 400 });
+    const { pricedItems, total } = quote;
+    if (pricedItems.some((item, index) => item.price !== Number(items[index].price))) {
+      return new Response("Ціни змінилися. Оновіть кошик.", { status: 409 });
+    }
 
     if (isLiqPay) {
-      const pricedItems = [];
-      let totalInKopiykas = 0;
-      for (const item of items) {
-        const productId = typeof item.product === "string" ? item.product : item.product?._id;
-        const quantity = item.quantity ?? 1;
-        if (!/^[a-f\d]{24}$/i.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1) {
-          return new Response("Некоректний товар у кошику", { status: 400 });
-        }
-        const product = await Product.findById(productId).select("price code small_image images").lean();
-        const priceInKopiykas = Math.round(product?.price * 100);
-        totalInKopiykas += priceInKopiykas * quantity;
-        if (priceInKopiykas <= 0 || !Number.isSafeInteger(totalInKopiykas)) {
-          return new Response("Ціна товару недоступна", { status: 400 });
-        }
-        pricedItems.push({
-          product: productId,
-          price: priceInKopiykas / 100,
-          quantity,
-          size: item.size,
-          code: product.code,
-          image: product.small_image || product.images?.[0] || "no image",
-        });
-      }
-
       const payment = {
         method: paymentMethod,
         status: "pending",
         sandbox: liqPayKeys.sandbox,
-        amount: totalInKopiykas / 100,
+        amount: total,
         currency: "UAH",
         providerOrderId: randomUUID(),
       };
@@ -102,36 +81,12 @@ export const POST = async (request) => {
       createdGuest = true;
     }
 
-    // 2️⃣ Проверяем товары, пересчитываем сумму и обновляем остатки на складе
-    let total = 0;
-    const validatedItems = [];
-
-    for (const item of items) {
-      const itemTotal = item.price * (item.quantity || 1);
-      total += itemTotal;
-
-      const productId = typeof item.product === "string" ? item.product : item.product?._id;
-      const image = item.image || item?.product?.small_image || item?.product?.images?.[0] || "no image";
-      const code = item.code || item?.product?.code;
-
-      // Извлекаем строковое значение размера (например, "38")
-      const sizeValue = typeof item.size === "object" ? item.size?.size : item.size;
-      const quantityToSubtract = item.quantity || 1;
-
-      validatedItems.push({
-        product: productId,
-        size: item.size,
-        quantity: quantityToSubtract,
-        price: item.price,
-        code,
-        image,
-      });
-
-      // Списываем количество купленного размера в модели Product
-      if (productId && sizeValue) {
+    for (const item of pricedItems) {
+      const sizeValue = item.size?.size ?? item.size;
+      if (sizeValue) {
         await Product.updateOne(
-          { _id: productId, "sizes.size": sizeValue },
-          { $inc: { "sizes.$.q": -quantityToSubtract } }
+          { _id: item.product, "sizes.size": sizeValue },
+          { $inc: { "sizes.$.q": -item.quantity } }
         );
       }
     }
@@ -139,7 +94,7 @@ export const POST = async (request) => {
     // 3️⃣ Создаём заказ с валидированными данными
     const newOrder = await Order.create({
       creator: userId,
-      items: validatedItems,
+      items: pricedItems,
       status: "new",
       delivery,
       totalPrice: total,
@@ -157,11 +112,11 @@ export const POST = async (request) => {
       `👤 Клієнт: ${delivery.surname} ${delivery.name}, тел: ${delivery.phone}\n` +
       `Реквізити: ${delivery.cityDescription}, ${delivery.addressDescription}\n` +
       `💳 Оплата: ${PAYMENT_METHOD_LABELS[paymentMethod]}\n` +
-      `📦 Товари: всього ${validatedItems.length}:\n` +
-      validatedItems
+      `📦 Товари: всього ${pricedItems.length}:\n` +
+      pricedItems
         .map(
           (item) =>
-            `код: ${item.code} розмір: ${item.size?.size ?? item.size} кількість: ${item.quantity} ціна: ${item.price} акційна ціна: ${Math.ceil(item.price)}`
+            `код: ${item.code} розмір: ${item.size?.size ?? item.size} кількість: ${item.quantity} ціна: ${item.price}`
         )
         .join("\n");
 

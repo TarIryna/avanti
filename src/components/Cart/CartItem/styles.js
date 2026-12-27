@@ -19,13 +19,11 @@ export const Content = styled.div`
   flex-direction: column;
   align-items: start;
   gap: 4px;
-  img {
-    margin-left: 20px;
-    margin-top: 10px;
-  }
 
   @media screen and (max-width: 767px) {
-    min-width: 0; flex: 1; overflow-wrap: anywhere; img { margin-left: 0; }
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
   }
 `;
 

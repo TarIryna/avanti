@@ -7,7 +7,7 @@ import { useState } from "react";
 import { toast } from "react-hot-toast";
 import { Button } from "@/components/ui";
 
-const CartItem = ({ data, status }) => {
+const CartItem = ({ data, status, quote }) => {
   const itemId = data?._id ?? data?.id ?? data?.product;
   const { removeItem, changeItemQuantity } = useCartStore();
   const [quantity, setQuantity] = useState(data?.quantity ?? 0);
@@ -18,12 +18,11 @@ const CartItem = ({ data, status }) => {
 
   const increment = () => {
     const newQuantity = quantity + 1;
-    if (!!data?.size?.q && data?.size?.q >= newQuantity){
+    if (!!data?.size?.q && data?.size?.q >= newQuantity) {
       setQuantity(newQuantity);
       changeItemQuantity({ ...data, quantity: newQuantity });
-    }
-    else {
-      toast.error("Максимальна кількість досягнута")
+    } else {
+      toast.error("Максимальна кількість досягнута");
     }
   };
 
@@ -46,22 +45,49 @@ const CartItem = ({ data, status }) => {
             )}
           </S.ImageWrapper>
           <S.Content>
-            <S.ProductLink href={"/product/" + data.code} target="_blank" rel="noopener noreferrer">
+            <S.ProductLink
+              href={"/product/" + data.code}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <S.Text>Код товару: {data?.code ?? ""}</S.Text>
             </S.ProductLink>
             <S.Text>Розмір: {data?.size?.size ?? data?.size ?? ""}</S.Text>
             <S.Text>
-              Кількість:  
-              <S.QuantityButton onClick={decrement}>-</S.QuantityButton> 
+              Кількість:
+              <S.QuantityButton onClick={decrement}>-</S.QuantityButton>
               {quantity}
               <S.QuantityButton onClick={increment}>+</S.QuantityButton>
             </S.Text>
-            <S.Text>Ціна продажу: {data.price} грн</S.Text>
-            {/* <S.Text isBold>Акційна ціна: {data.price} грн.</S.Text> */}
+            {quote?.discount > 0 ? (
+              <>
+                <S.Text>
+                  Початкова ціна:&nbsp;<del>{quote.originalPrice} грн</del>
+                </S.Text>
+                <S.Text>Знижка: {quote.discount} грн</S.Text>
+                <S.Text style={{ color: "#c41224", fontWeight: 700 }}>
+                  Ваша ціна: {quote.price} грн
+                </S.Text>
+              </>
+            ) : (
+              <S.Text>Ціна продажу: {quote?.price ?? data.price} грн</S.Text>
+            )}
 
             {(status === "new" || status === "progress") && (
-              <Button variant="danger" size="sm" iconOnly aria-label="Видалити товар" onClick={deleteItem}>
-                <Image src={IconDelete.src} width={18} height={18} alt="" style={{ filter: "brightness(0) invert(1)" }} />
+              <Button
+                variant="danger"
+                size="sm"
+                iconOnly
+                aria-label="Видалити товар"
+                onClick={deleteItem}
+              >
+                <Image
+                  src={IconDelete.src}
+                  width={18}
+                  height={18}
+                  alt=""
+                  style={{ filter: "brightness(0) invert(1)" }}
+                />
               </Button>
             )}
           </S.Content>
