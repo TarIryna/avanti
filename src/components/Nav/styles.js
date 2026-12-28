@@ -27,6 +27,18 @@ export const Navigation = styled.nav`
   align-items: center;
   background: black;
   padding: 10px 40px;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -13px;
+    height: 21px;
+    background: url("/new-year-garland.svg") center top / auto 100% repeat-x;
+    pointer-events: none;
+    ${media.mobile} {
+      height: 17px;
+      bottom: -10px;
+    }
+  }
   // ${media.tabletLg} {
   //   padding: 10px 20px;
   // }

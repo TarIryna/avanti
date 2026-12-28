@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="480" height="32" viewBox="0 0 480 32">
+  <defs>
+    <radialGradient id="ruby" cx=".32" cy=".25" r=".75">
+      <stop stop-color="#ff9890"/><stop offset=".32" stop-color="#dd2937"/><stop offset="1" stop-color="#76051c"/>
+    </radialGradient>
+    <radialGradient id="gold" cx=".32" cy=".25" r=".75">
+      <stop stop-color="#fffbe1"/><stop offset=".45" stop-color="#ffcf73"/><stop offset="1" stop-color="#a45b17"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop offset=".12" stop-color="#fffde3"/><stop offset=".24" stop-color="#ffdc77"/>
+      <stop offset=".48" stop-color="#ffac38" stop-opacity=".46"/><stop offset="1" stop-color="#ff9c26" stop-opacity="0"/>
+    </radialGradient>
+    <path id="sprig" stroke="currentColor" stroke-linecap="round" stroke-width="1.45" fill="none"
+      d="M0 0 Q17 -2 36 0 M3 0l9 -7 M7 0l10 -8 M12 0l10 -7 M17 0l11 -6 M22 0l10 -5 M26 0l9 -3 M4 0l8 6 M8 0l10 7 M13 0l10 6 M18 0l10 6 M23 0l10 4 M27 0l8 2"/>
+    <g id="bough">
+      <use xlink:href="#sprig" color="#103829" transform="rotate(13)"/>
+      <use xlink:href="#sprig" color="#226046" transform="translate(15 0) rotate(-8)"/>
+      <use xlink:href="#sprig" color="#164731" transform="translate(30 0) rotate(16)"/>
+      <use xlink:href="#sprig" color="#347455" transform="translate(5 0) rotate(24) scale(.72)"/>
+      <use xlink:href="#sprig" color="#478060" transform="translate(34 -1) rotate(-4) scale(.79)"/>
+      <use xlink:href="#sprig" color="#236345" transform="translate(50 1) rotate(22) scale(.78)"/>
+    </g>
+    <g id="pine">
+      <use xlink:href="#bough"/>
+      <use xlink:href="#bough" transform="translate(120 0) scale(-1 1)"/>
+    </g>
+    <g id="ball">
+      <path d="M0 0v10" stroke="#d39c45"/>
+      <rect x="-2.5" y="7" width="5" height="4" rx="1" fill="#f4cc79"/>
+      <circle cy="16" r="7"/>
+      <ellipse cx="-2.4" cy="13" rx="1.5" ry="1" fill="white" opacity=".8"/>
+    </g>
+    <circle id="bulb" r="11" fill="url(#light)"/>
+    <g id="strand">
+      <path d="M0 8q30 18 60 0q30 -10 60 0q30 14 60 0q30 -10 60 0" fill="none" stroke="#c3a058" stroke-width="1.1"/>
+      <use xlink:href="#bulb" x="5" y="11"/>
+      <use xlink:href="#bulb" x="35" y="17"/>
+      <use xlink:href="#bulb" x="66" y="5"/>
+      <use xlink:href="#bulb" x="106" y="4"/>
+      <use xlink:href="#bulb" x="130" y="12"/>
+      <use xlink:href="#bulb" x="164" y="14"/>
+      <use xlink:href="#bulb" x="194" y="4"/>
+      <use xlink:href="#bulb" x="226" y="4"/>
+    </g>
+  </defs>
+  <path fill="#103829" d="M0 5h480v10H0z"/>
+  <g transform="translate(0 8)">
+    <use xlink:href="#pine"/><use xlink:href="#pine" x="120"/>
+    <use xlink:href="#pine" x="240"/><use xlink:href="#pine" x="360"/>
+    <g fill="url(#ruby)">
+      <use xlink:href="#ball" x="81"/>
+      <use xlink:href="#ball" transform="translate(184 0) scale(.72)"/>
+      <use xlink:href="#ball" x="319"/>
+      <use xlink:href="#ball" transform="translate(452 0) scale(.8)"/>
+    </g>
+    <g fill="url(#gold)">
+      <use xlink:href="#ball" transform="translate(18 0) scale(.72)"/>
+      <use xlink:href="#ball" transform="translate(145 0) scale(.88)"/>
+      <use xlink:href="#ball" x="257"/>
+      <use xlink:href="#ball" transform="translate(335 0) scale(.64)"/>
+      <use xlink:href="#ball" x="396"/>
+    </g>
+  </g>
+  <use xlink:href="#strand"/><use xlink:href="#strand" x="240"/>
+  <use xlink:href="#bulb" x="485" y="11"/>
+</svg>
