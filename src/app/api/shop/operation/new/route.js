@@ -1,6 +1,7 @@
 import { recordSale } from "@/lib/opening";
 import { OPERATION_TYPE } from "@/constants/constants";
 import Operation from "@/models/operation";
+import { findFop } from "@/data/fops";
 import Product from "@/models/product";
 import { saleRate } from "@/lib/uahRates";
 import { saleUSD } from "@/lib/salesResults";
@@ -23,7 +24,8 @@ class InvalidArrival extends Error {}
 export const POST = async (request) => {
   const denial = await denyApiAccess(shopEmails);
   if (denial) return denial;
-  const { client, items, terminal, shop, type: operationType, exchangeId, addBarcodes = false } = await request.json();
+  const { client, items, terminal, shop, type: operationType, exchangeId, addBarcodes = false, fopId = null } = await request.json();
+  if (fopId !== null && !findFop(fopId)) return Response.json({ error: "Невідомий ФОП" }, { status: 400 });
   const isExchange = exchangeId !== undefined;
   const type = isExchange ? undefined : operationType;
   const isSalePrice = type === OPERATION_TYPE.SALE || type === OPERATION_TYPE.RETURN;
@@ -59,16 +61,23 @@ export const POST = async (request) => {
     if (isExchange) {
       if (!["1", "2", "3"].includes(shopKey) || typeof exchangeId !== "string" ||
         !/^[a-f0-9]{24}$/.test(exchangeId) || !Array.isArray(items) ||
-        items.some((item) => !item || ![OPERATION_TYPE.SALE, OPERATION_TYPE.RETURN].includes(item.type) ||
+        items.some((item) => {
+          if (item && isGiftProduct(item.code)) {
+            return item.type !== OPERATION_TYPE.RETURN || item.quantity !== 1 ||
+              typeof item.giftBarcode !== "string" || !isGiftBarcode(item.giftBarcode) ||
+              item.salePrice !== giftNominals[item.code] || !Array.isArray(item.size) || item.size.length !== 0;
+          }
+          return !item || ![OPERATION_TYPE.SALE, OPERATION_TYPE.RETURN].includes(item.type) ||
           !(Number.isSafeInteger(item.code) && item.code > 0 ||
             typeof item.code === "string" && /^[\p{L}\d]+$/u.test(item.code) && !/^0+$/.test(item.code)) ||
-          isGiftProduct(item.code) || item.giftBarcode != null ||
+          item.giftBarcode != null ||
           !Number.isSafeInteger(Math.round(item.salePrice * 100)) || item.salePrice < 0 ||
           item.salePrice !== Math.round(item.salePrice * 100) / 100 ||
           !Number.isSafeInteger(item.quantity) || !Array.isArray(item.size) || !item.size.length ||
           item.size.some((size) => !size || typeof size.size !== "string" || !size.size ||
             !Number.isSafeInteger(size.q) || size.q < 1) ||
-          item.quantity !== item.size.reduce((sum, size) => sum + size.q, 0))) {
+          item.quantity !== item.size.reduce((sum, size) => sum + size.q, 0);
+        })) {
         return Response.json({ success: false, error: "Перевірте товари та кількість в обміні." }, { status: 400 });
       }
       const sales = items.filter((item) => item.type === OPERATION_TYPE.SALE);
@@ -160,6 +169,7 @@ export const POST = async (request) => {
             if (!removed.modifiedCount) throw new InvalidGiftReturn(invalid);
           }
           return {
+            fopId,
             clientPhone: client?.phone || null,
             ...(gift.purchase ? { giftPurchaseId: gift.purchase._id } : { product: gift.product._id }),
             salePrice: item.salePrice,
@@ -167,8 +177,8 @@ export const POST = async (request) => {
             size: [],
             code: item.code,
             quantity: 1,
-            terminal: terminalPart / -1,
-            operationId,
+            terminal: Math.abs(terminalPart),
+            operationId: isExchange ? `${operationId}_${type}` : operationId,
             type,
             shop: Number(shop),
             comment: "Погашення подарункового сертифіката",
@@ -355,6 +365,7 @@ export const POST = async (request) => {
         }
 
         return {
+          fopId,
           clientPhone: client?.phone || null,
           product: product ? product._id : null,
           salePrice: item.salePrice,
@@ -363,7 +374,7 @@ export const POST = async (request) => {
           code: item.code,
           quantity: currentQuantity,
           createdAt, totalUSD, rate: totalUSD == null ? undefined : rate,
-          terminal: isExchange ? terminalPart / item.quantity : terminalPart / (-1 * currentQuantity || 1),
+          terminal: Math.abs(terminalPart / (currentQuantity || 1)),
           operationId: isExchange ? `${operationId}_${type}` : operationId,
           sourceOperationId: item.sourceOperationId,
           type,

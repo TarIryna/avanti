@@ -2,6 +2,7 @@ import { shopEmails } from "@/data/emails";
 import { denyApiAccess } from "@/lib/sectionAccess";
 import { OPERATION_TYPE } from "@/constants/constants";
 import Operation from "@/models/operation";
+import { findFop } from "@/data/fops";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
 
@@ -9,7 +10,8 @@ export const POST = async (request) => {
   const denial = await denyApiAccess(shopEmails);
   if (denial) return denial;
 
-  const { itemFrom, itemTo } = await request.json();
+  const { itemFrom, itemTo, fopId = null } = await request.json();
+  if (fopId !== null && !findFop(fopId)) return Response.json({ error: "Невідомий ФОП" }, { status: 400 });
 
   try {
     await connectToDB();
@@ -47,6 +49,7 @@ export const POST = async (request) => {
 
       const operationId = `op_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
       operations.push({
+        fopId,
         clientPhone: null,
         product: product?._id,
         salePrice: 0,
@@ -64,6 +67,7 @@ export const POST = async (request) => {
 
       const operationSecondId = `op_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
       operations.push({
+        fopId,
         clientPhone: null,
         product: productFrom?._id,
         salePrice: 0,

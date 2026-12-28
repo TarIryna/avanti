@@ -64,6 +64,7 @@ test('exchange applies client discounts while preserving an explicit receipt pri
   assert.equal(priceExchangeItem({ ...item, returnPrice: '0' }, client).salePrice, 0);
   assert.equal(priceExchangeItem({ ...item, returnPrice: '' }, client).salePrice, 900);
   assert.equal(priceExchangeItem(item, null).salePrice, 1000);
+  assert.equal(priceExchangeItem({ ...item, giftBarcode: '123456789', returnPrice: '1' }, client).salePrice, 1000);
 });
 
 test('sale API saves the discount comment and recalculated client, price and terminal allocation', async () => {
@@ -142,4 +143,22 @@ test('exchange saves both movements once and applies terminal payment to the net
   assert.equal(document.sizes_all[1][0].q, 0);
   assert.equal((await post(payload)).status, 201);
   assert.equal(writes, 1);
+  Object.assign(context, await import('../src/lib/gifts.js'), {
+    findGiftBarcode: async () => ({ code: '-500', amount: 500, purchase: { _id: 'gift' } }),
+    GiftPurchase: { updateOne: async (filter, update, options) => {
+      assert.equal(options.session, session);
+      assert.equal(update.status, 'redeemed');
+      return { modifiedCount: 1 };
+    } },
+  });
+  document.sizes_all[1][0].q = 2;
+  const gift = { code: '-500', giftBarcode: '123456789', type: RETURN, quantity: 1, salePrice: 500, size: [] };
+  const exchange = { ...payload, exchangeId: 'abcdef0123456789abcdef02', items: [gift, payload.items[0]], terminal: 1300 };
+  assert.equal((await post({ ...exchange, items: [{ ...gift, salePrice: 400 }, payload.items[0]] })).status, 400);
+  assert.equal((await post(exchange)).status, 201);
+  assert.equal(saved[0].giftPurchaseId, 'gift');
+  assert.equal(saved[0].operationId, 'exchange_' + exchange.exchangeId + '_' + RETURN);
+  assert.equal(saved[0].terminal, 0);
+  assert.equal(saved[1].terminal * 2, 1300);
+  assert.equal(document.sizes_all[1][0].q, 0);
 });

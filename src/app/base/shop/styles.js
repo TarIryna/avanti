@@ -128,3 +128,22 @@ export const Table = styled.table`
 export const Empty = styled.p`
   color: #555;
 `;
+
+export const TerminalNav = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+  input { padding: 7px; font: inherit; }
+`;
+
+export const TerminalTable = styled(Table)`
+  min-width: 820px;
+  font-variant-numeric: tabular-nums;
+  form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  input { width: 130px; border: 1px solid #aaa; border-radius: 6px; padding: 8px; font-size: 16px; }
+  button { width: auto; min-height: 36px; }
+  button:disabled { opacity: .45; }
+  tr:has(input:focus) { background: #f2f7ff; }
+`;

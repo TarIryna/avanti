@@ -1,4 +1,5 @@
 "use client";
+import FopSelect from "@/components/Shop/FopSelect";
 
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
@@ -6,7 +7,7 @@ import styled from "@emotion/styled";
 import toast from "react-hot-toast";
 import { OPERATION_TYPE } from "@/constants/constants";
 import useShopProductSearch from "@/hooks/useShopProductSearch";
-import { isGiftProduct } from "@/lib/gifts";
+import { giftBarcodeRequired, isGiftBarcode, isGiftProduct } from "@/lib/gifts";
 import { saleCheckTotal, priceExchangeItem } from "@/utils/saleCheck";
 import { Button } from "../ui";
 import CheckProductInfo from "./CheckProductInfo";
@@ -35,25 +36,55 @@ const ExchangeInputRow = styled.div`
   }
 `;
 
-function ExchangeItems({ shop, type, client, items, onChange }) {
+function ExchangeItems({ shop, type, client, items, onChange, checking = false, setChecking }) {
   const searchProduct = useShopProductSearch();
   const [code, setCode] = useState("");
   const [product, setProduct] = useState(null);
   const nextKey = useRef(0);
   const isReturn = type === RETURN;
 
-  const search = () =>
-    searchProduct({
-      value: code,
+  const search = async () => {
+    if (checking) return;
+    const barcode = code.trim();
+    if (isReturn && isGiftProduct(barcode)) return toast.error(giftBarcodeRequired);
+    if (isReturn && isGiftBarcode(barcode)) {
+      setProduct(null);
+      if (items.some(item => item.giftBarcode === barcode)) return toast.error("Цей сертифікат уже в чеку.");
+      setChecking(true);
+      try {
+        const response = await fetch("/api/shop/gifts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ barcode }),
+        });
+        if (response.ok) {
+          const { code, images, amount } = await response.json();
+          const gift = { code, images, price: amount, giftBarcode: barcode, quantity: 1,
+            size: [], type, key: nextKey.current++ };
+          onChange(previous => previous.some(item => item.giftBarcode === barcode) ? previous : [...previous, gift]);
+          setCode("");
+          return;
+        }
+        if (response.status === 409) return toast.error((await response.json()).error);
+        if (response.status !== 404) throw new Error();
+      } catch {
+        return toast.error("Не вдалося перевірити штрихкод.");
+      } finally {
+        setChecking(false);
+      }
+    }
+    return searchProduct({
+      value: barcode,
       onClear: () => setProduct(null),
       onResult: (result) => {
         if (isGiftProduct(result.code)) {
-          toast.error("Для сертифікатів скористайтеся сторінкою повернення.");
+          toast.error(isReturn ? giftBarcodeRequired : "Додайте сертифікат зі сторони повернення.");
         } else {
           setProduct(result);
         }
       },
     });
+  };
 
   const addItem = (size) => {
     const quantity = size.reduce((total, entry) => total + entry.q, 0);
@@ -89,7 +120,7 @@ function ExchangeItems({ shop, type, client, items, onChange }) {
   return (
     <S.InfoContainer>
       <S.CheckTitle as="h2">
-        {isReturn ? "Товари, які повертають" : "Товари, які видають"}
+        {isReturn ? "Повернення або оплата сертифікатом" : "Товари, які видають"}
       </S.CheckTitle>
       <form
         onSubmit={(event) => {
@@ -100,13 +131,14 @@ function ExchangeItems({ shop, type, client, items, onChange }) {
         <S.InfoContainer>
           <S.Input
             aria-label={
-              isReturn ? "Код товару для повернення" : "Код нового товару"
+              isReturn ? "Код товару або штрихкод сертифіката" : "Код нового товару"
             }
-            placeholder="Код або штрихкод товару"
+            readOnly={checking}
+            placeholder={isReturn ? "Товар або штрихкод сертифіката" : "Код або штрихкод товару"}
             value={code}
             onChange={(event) => setCode(event.target.value)}
           />
-          <Button type="submit">Знайти товар</Button>
+          <Button type="submit" disabled={checking}>{checking ? "Перевірка…" : isReturn ? "Знайти" : "Знайти товар"}</Button>
         </S.InfoContainer>
       </form>
       {product && (
@@ -146,7 +178,7 @@ function ExchangeItems({ shop, type, client, items, onChange }) {
                       updateItem(index, (entry) => ({ ...entry, comment }))
               }
             />
-            {isReturn && (
+            {isReturn && !item.giftBarcode && (
               <ExchangeInputRow>
                 <label htmlFor={`exchange-return-price-${item.key}`}>
                   Ціна за одиницю в первинному чеку (за потреби)
@@ -174,7 +206,9 @@ function ExchangeItems({ shop, type, client, items, onChange }) {
 
 export default function Exchange() {
   const { shop } = useParams();
+  const [fopId, setFopId] = useState(null);
   const [returns, setReturns] = useState([]);
+  const [checkingGift, setCheckingGift] = useState(false);
   const [sales, setSales] = useState([]);
   const [phone, setPhone] = useState("");
   const [client, setClient] = useState(null);
@@ -208,6 +242,7 @@ export default function Exchange() {
     returns.length > 0 &&
     sales.length > 0 &&
     !invalidReturnPrice &&
+    !checkingGift &&
     !clientLoading &&
     phone.trim() === (client?.phone ?? "");
 
@@ -245,6 +280,7 @@ export default function Exchange() {
     submitting.current = true;
     setSaving(true);
     const body = {
+      fopId,
       shop,
       client: client ? { phone: client.phone } : null,
       items: [...pricedReturns, ...pricedSales],
@@ -340,6 +376,8 @@ export default function Exchange() {
             client={client}
             items={pricedReturns}
             onChange={setReturns}
+            checking={checkingGift}
+            setChecking={setCheckingGift}
           />
           <ExchangeItems
             shop={shop}
@@ -363,6 +401,7 @@ export default function Exchange() {
               </S.CheckTotal>
             )}
           </div>
+          <FopSelect value={fopId} onChange={setFopId} disabled={saving} />
           {ready && amount > 0 && (
             <div>
               <ExchangeInputRow>

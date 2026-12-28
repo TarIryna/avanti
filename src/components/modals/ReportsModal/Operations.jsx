@@ -1,4 +1,5 @@
-import { editablePayment, lineTerminal, splitPayment } from "@/helpers/dayPayment";
+import { fopLabel } from "@/data/fops";
+import { editablePayment, lineTerminal, signedTerminal, splitPayment } from "@/helpers/dayPayment";
 import * as S from './styles'
 import React from 'react';
 import { getOperationName, getVendor } from '@/data';
@@ -6,7 +7,7 @@ import ImageWrapper from "@/components/Product/ImageWrapper";
 import { getShortShopName, shopsData } from "@/components/Shop/data";
 import { defectHighlight } from "@/components/Shop/defectHighlight";
 
-function PaymentEditor({ row, shop, onPayment, close }) {
+function PaymentEditor({ row, shop, onPayment, close, columnCount }) {
   const [amount, setAmount] = React.useState(String(lineTerminal(row)));
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -33,7 +34,7 @@ function PaymentEditor({ row, shop, onPayment, close }) {
       setSaving(false);
     }
   }
-  return <tr className="payment-editor"><td colSpan={11}>
+  return <tr className="payment-editor"><td colSpan={columnCount}>
     <S.PaymentForm onSubmit={save}>
       <label>Термінал за {Math.abs(row.quantity)} шт., грн
         <input autoFocus inputMode="decimal" value={amount} disabled={saving}
@@ -89,7 +90,7 @@ function CurrentStock({ stock, shop }) {
 
 const Operations = ({ operations, withPhotos = false, withStock = false, shop, onPayment }) => {
   const showPhoto = withPhotos || withStock;
-  const columnCount = showPhoto && !withPhotos ? 12 : 11;
+  const columnCount = showPhoto && !withPhotos ? 13 : 12;
   const [editing, setEditing] = React.useState(null);
   if (!operations || !Array.isArray(operations) || !operations.length) {
     return <div>Нема списку операцій</div>;
@@ -120,7 +121,7 @@ const Operations = ({ operations, withPhotos = false, withStock = false, shop, o
           <col style={{ width: "8%" }} />
           {!withPhotos && <col style={{ width: "7%" }} />}
           <col style={{ width: withStock ? "10%" : "11%" }} />
-          <col />
+          <col span={2} />
         </colgroup>
         <thead>
           <tr>
@@ -137,6 +138,7 @@ const Operations = ({ operations, withPhotos = false, withStock = false, shop, o
             <th>Ціна продажу</th>
             {!withPhotos && <th>Термінал</th>}
             <th>Телефон клієнта</th>
+            <th>ФОП</th>
             <th>Коментар</th>
           </tr>
         </thead>
@@ -174,7 +176,7 @@ const Operations = ({ operations, withPhotos = false, withStock = false, shop, o
                         </S.OperationPhoto>
                       </td>
                     )}
-                    <td>{item.code}</td>
+                    <td>{item.code}{withStock && <div>{new Date(item.createdAt).toLocaleDateString("uk-UA", { timeZone: "Europe/Kyiv" })}</div>}</td>
                     <td>{getVendor(item.product?.vendor)}</td>
                     <td>{item.product?.model}</td>
                     <td>{item.product?.price2 ?? item.product?.price}</td>
@@ -196,12 +198,13 @@ const Operations = ({ operations, withPhotos = false, withStock = false, shop, o
                     {!withPhotos && <td>{onPayment && editablePayment(item) ?
                       <S.PaymentButton type="button" title="Змінити суму термінала за весь рядок"
                         disabled={!!editing} onClick={() => setEditing(item._id)}>
-                        {lineTerminal(item).toFixed(2)}<span className="payment-pencil"> ✎</span>
-                      </S.PaymentButton> : lineTerminal(item)}</td>}
+                        {signedTerminal(item).toFixed(2)}<span className="payment-pencil"> ✎</span>
+                      </S.PaymentButton> : signedTerminal(item)}</td>}
                     <td style={{ whiteSpace: "nowrap" }}>{item.clientPhone || "—"}</td>
+                    <td>{fopLabel(item.fopId)}</td>
                     <td>{item.comment}</td>
                   </tr>
-                  {editing === item._id && <PaymentEditor row={item} shop={shop}
+                  {editing === item._id && <PaymentEditor row={item} shop={shop} columnCount={columnCount}
                     onPayment={onPayment} close={() => setEditing(null)} />}
                   </React.Fragment>
                 ))}
@@ -210,7 +213,7 @@ const Operations = ({ operations, withPhotos = false, withStock = false, shop, o
                 {!withPhotos && <tr style={{ fontWeight: 'bold' }}>
                   <td colSpan={showPhoto ? 6 : 5} style={{ textAlign: 'right' }}>Всього пар:</td>
                   <td>{totalQuantity}</td>
-                  <td colSpan={5}></td> {/* Пустые ячейки для выравнивания */}
+                  <td colSpan={withPhotos ? 5 : 6}></td>
                 </tr>}
               </React.Fragment>
             );

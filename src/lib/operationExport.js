@@ -34,7 +34,7 @@ export function operationCsvRows(operation) {
   return rows.map(({ size, q }) => csvRow([
     operation.barcode, operation.code == null ? null : String(operation.code),
     operation.shop, date, operation.type, operation.comment, operation.clientPhone,
-    operation.staff, operation.salePrice, operation.rate, operation.terminal, size,
+    operation.staff, operation.salePrice, operation.rate, operation.terminal == null ? null : Math.abs(operation.terminal), size,
     quantity > 0 ? q : 0, quantity < 0 ? q : 0, null, null,
   ])).join("");
 }

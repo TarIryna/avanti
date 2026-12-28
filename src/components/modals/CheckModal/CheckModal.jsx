@@ -1,4 +1,5 @@
 import { create, useModal } from "@ebay/nice-modal-react";
+import FopSelect from "@/components/Shop/FopSelect";
 import React, {useEffect, useMemo, useRef, useState} from "react";
 import ReactModal from "@/components/modals/ReactModal";
 import { Wrapper } from "../styles";
@@ -20,6 +21,7 @@ registerDynamicModal(
 const CheckModal = create(({ id, check, type, resetCheck }) => {
   const { remove } = useModal(id);
   const { show: showPrint } = useModal(MODALS.CHECK_PRINT);
+  const [fopId, setFopId] = useState(null);
   const [currentCheck, setCurrentCheck] = useState(check);
   const [clientLoading, setClientLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -88,7 +90,7 @@ const CheckModal = create(({ id, check, type, resetCheck }) => {
     const res = await fetch("/api/shop/operation/new", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(params),
+      body: JSON.stringify({ ...params, fopId }),
     });
     const result = await res.json().catch(() => null);
     if (!res.ok || !result?.success) throw new Error(result?.error || 'Не вдалося зберегти операцію');
@@ -154,6 +156,7 @@ const CheckModal = create(({ id, check, type, resetCheck }) => {
             <FormProvider {...methods}>
               {/* Стандартный сабмит формы */}
               <S.Form autoComplete="off" onSubmit={handleSubmit(() => onSubmit(terminal, true))}>
+                <FopSelect value={fopId} onChange={setFopId} disabled={saving} />
                 <S.ClientSection>
                 {type === OPERATION_TYPE.SALE && <>
                   <S.ClientControls>

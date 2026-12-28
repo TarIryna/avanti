@@ -3,7 +3,7 @@ import { csvRow } from "@/lib/csv";
 import { getSectionAccess } from "@/lib/sectionAccess";
 import Product from "@/models/product";
 import { connectToDB } from "@/utils/database";
-import { kyivStartOfDay, parseDate } from "@/utils/kyivDate";
+import { kyivStartOfDay, kyivRange, parseDate } from "@/utils/kyivDate";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +32,9 @@ export async function GET(request) {
 
   const from = new URL(request.url).searchParams.get("from");
   const date = parseDate(from);
+  const to = new URL(request.url).searchParams.get("to");
+  const period = to === null ? null : kyivRange(from, to);
+  if (to !== null && !period) return Response.json({ error: "Невірний період." }, { status: 400 });
   if (!date) {
     return Response.json({ error: "Вкажіть коректну дату початку." }, { status: 400 });
   }
@@ -39,7 +42,7 @@ export async function GET(request) {
   try {
     await connectToDB();
     const products = await Product.find({
-      createdAt: { $gte: kyivStartOfDay(date), $lte: new Date() },
+      createdAt: period ?? { $gte: kyivStartOfDay(date), $lte: new Date() },
     }).sort({ createdAt: 1, _id: 1 }).lean();
 
     const separator = ";";
@@ -53,7 +56,7 @@ export async function GET(request) {
     return new Response(csv, {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="products-from-${from}.csv"`,
+        "Content-Disposition": `attachment; filename="products-from-${from}${to ? `-to-${to}` : ""}.csv"`,
         "Cache-Control": "private, no-store",
       },
     });

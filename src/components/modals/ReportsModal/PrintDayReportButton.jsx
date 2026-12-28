@@ -55,7 +55,7 @@ export default function PrintDayReportButton({ reportRef }) {
     report.classList.add("day-report-print-content");
 
     const frame = document.createElement("iframe");
-    frame.title = "Друк звіту за день";
+    frame.title = "Друк звіту";
     frame.setAttribute("aria-hidden", "true");
     Object.assign(frame.style, { position: "fixed", width: "0", height: "0", border: "0" });
     frame.addEventListener("load", async () => {
@@ -64,7 +64,7 @@ export default function PrintDayReportButton({ reportRef }) {
       const style = printDocument.createElement("style");
       style.textContent = printStyles;
       printDocument.documentElement.lang = "uk";
-      printDocument.title = "Звіт за день";
+      printDocument.title = "Звіт магазину";
       printDocument.head.append(style);
       Object.assign(printDocument.body.style, { fontFamily, fontSize, lineHeight });
       printDocument.body.append(printDocument.adoptNode(report));

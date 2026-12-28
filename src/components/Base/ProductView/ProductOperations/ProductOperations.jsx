@@ -1,3 +1,5 @@
+import { fopLabel } from "@/data/fops";
+import { signedTerminal } from "@/helpers/dayPayment";
 import { parseDate } from '@/helpers/getDate'
 import * as S from './styles'
 import { getDestinationName, getOperationName, getStaffName } from '@/data'
@@ -27,6 +29,7 @@ const ProductOperations = ({operations, total}) => {
                      <th>Сумма</th>
                      <th>Терминал</th>
                      <th>Работник</th>
+                     <th>ФОП</th>
                      <th>Куда</th>
                      <th>Комментарий</th>
                    </tr>
@@ -42,8 +45,9 @@ const ProductOperations = ({operations, total}) => {
                        <td>{item.quantity}</td>
                        <td>{sizes(item.size)}</td>
                        <td>{item.salePrice == null ? "" : (item.salePrice * Math.abs(item.quantity ?? 1)).toFixed(2)}</td>
-                       <td>{item.type === OPERATION_TYPE.SALE || item.type === OPERATION_TYPE.RETURN ? item.terminal : ""}</td>
+                       <td>{item.type === OPERATION_TYPE.SALE || item.type === OPERATION_TYPE.RETURN ? signedTerminal(item) : ""}</td>
                        <td>{getStaffName(item.staff)}</td>
+                       <td>{fopLabel(item.fopId)}</td>
                        <td>{getDestinationName(item.destination)}</td>
                        <td>{item.comment}</td>
                      </tr>

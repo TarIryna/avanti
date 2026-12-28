@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { fops } from "../data/fops.js";
 const { Schema, model, models } = mongoose;
 
 // Keep the original numeric representation for existing numeric SKUs.
@@ -10,6 +11,7 @@ export function operationCodes(code) {
 
 const OperationSchema = new Schema(
   {
+    fopId: { type: Number, enum: fops.map(fop => fop.id), default: null },
     clientPhone: {
       type: String,
       default: null
@@ -82,7 +84,8 @@ const OperationSchema = new Schema(
 );
 
 // Next.js can reload this module while Mongoose retains the old numeric schema.
-if (models.Operation?.schema.path("code")?.instance === "Number") {
+if (models.Operation && (!models.Operation.schema.path("fopId") ||
+    models.Operation.schema.path("code")?.instance === "Number")) {
   mongoose.deleteModel("Operation");
 }
 

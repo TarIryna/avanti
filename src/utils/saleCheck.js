@@ -9,6 +9,7 @@ export const priceSaleItem = (item, client, discount = item.manualDiscount || 0)
 });
 
 export const priceExchangeItem = (item, client) =>
+  item.giftBarcode ? { ...item, salePrice: item.price } :
   item.returnPrice === undefined || item.returnPrice === ''
     ? priceSaleItem(item, client)
     : { ...item, salePrice: Number(item.returnPrice) };

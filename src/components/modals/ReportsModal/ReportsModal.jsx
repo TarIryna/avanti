@@ -9,6 +9,7 @@ import Head from "../components/Head/Head";
 import { getStaffName } from '@/data/staff';
 import { spendings as spendingTypes } from '@/data/spendings';
 import { daySpendingSummary } from '@/helpers/daySpendingSummary';
+import { terminalCents } from "@/helpers/terminalReport";
 
 const ReportsModal = create(({ id, report: initialReport, shop, photoReport = false, date }) => {
  const modal = useModal(id);
@@ -33,12 +34,7 @@ const ReportsModal = create(({ id, report: initialReport, shop, photoReport = fa
     return sum + (-qty * price);
   }, 0);
     // 2. Общая сумма по терминалу
-  const totalTerminal = report?.operations?.reduce((sum, op) => {
-    const qty = Number(op.quantity || 0);
-    const terminal = Number(op.terminal || 0);
-    
-    return sum + (-qty * terminal);
-  }, 0);
+  const totalTerminal = (report.operations || []).reduce((sum, op) => sum + terminalCents(op), 0) / 100;
 
  const totalBefore = report.total - totalOperations
 

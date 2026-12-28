@@ -1,4 +1,5 @@
 "use client";
+import FopSelect from "@/components/Shop/FopSelect";
 import useShopProductSearch from "@/hooks/useShopProductSearch";
 import { useEffect, useState } from 'react';
 import * as S from './styles'
@@ -12,6 +13,7 @@ import { OPERATION_TYPE } from '@/constants/constants';
 
 const InsideRedirectPage = ({ initialCodeFrom = "" }) => {
     const searchProduct = useShopProductSearch();
+    const [fopId, setFopId] = useState(null);
     const [productFrom, setProductFrom] = useState(null)
     const [productTo, setProductTo] = useState(null)
     const params = useParams();
@@ -63,6 +65,7 @@ const onSubmit = async() => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
+        fopId,
         itemFrom: productFrom.code,
         itemTo: productTo.code
    }),
@@ -115,6 +118,7 @@ const onSubmit = async() => {
                           {!!productFrom && <ShopCard item={productFrom} isSelected type={OPERATION_TYPE.REDIRECT} shop={shop}/>}
                           {!!productTo && <ShopCard item={productTo} isSelected type={OPERATION_TYPE.REDIRECT} shop={shop}/>}
                     </S.Flex>
+                    <FopSelect value={fopId} onChange={setFopId} />
                     <Button type="submit">Об'єднати</Button>
                    </S.InfoContainer>
                 </S.ProductConatiner>

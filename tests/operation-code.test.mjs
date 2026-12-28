@@ -1,9 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { fops, fopLabel } from "../src/data/fops.js";
 import mongoose from "mongoose";
 
 const legacy = mongoose.model("Operation", new mongoose.Schema({ code: Number }));
 const { default: Operation, operationCodes } = await import("../src/models/operation.js");
+
+test("operations accept configured FOP IDs and legacy rows without a seller", async () => {
+  const product = "123456789abcdef012345678";
+  assert.equal(new Operation({ product }).fopId, null);
+  assert.equal(fopLabel(null), "—");
+  for (const { id, name } of fops) {
+    const row = new Operation({ product, fopId: id });
+    await row.validate();
+    assert.equal(row.toObject().fopId, id);
+    assert.ok(fopLabel(id).includes(name));
+  }
+  await assert.rejects(new Operation({ product, fopId: -1 }).validate(), /fopId/);
+});
 
 test("hot reload replaces the cached numeric schema and keeps the collection", async () => {
   assert.ok(new legacy({ code: "8н" }).validateSync().errors.code);

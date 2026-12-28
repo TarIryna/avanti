@@ -1,4 +1,5 @@
 'use client';
+import FopSelect from "@/components/Shop/FopSelect";
 import { InputControl } from '@/components/ui/Input/Input';
 
 import { create, useModal } from "@ebay/nice-modal-react";
@@ -11,8 +12,9 @@ import * as S from "./styles";
 import { OPERATION_TYPE } from "@/constants/constants";
 import toast from "react-hot-toast";
 
-const ArrivalAutoModal = create(({ id, shop }) => {
+const ArrivalAutoModal = create(({ id, shop, from, to }) => {
   const { remove } = useModal(id);
+  const [fopId, setFopId] = useState(null);
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState(new Set());
   const [sourceShop, setSourceShop] = useState(null);
@@ -25,7 +27,8 @@ const ArrivalAutoModal = create(({ id, shop }) => {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`/api/shop/arrival-auto?shop=${encodeURIComponent(shop)}`);
+      const params = new URLSearchParams(from && to ? { shop, from, to } : { shop });
+      const response = await fetch(`/api/shop/arrival-auto?${params}`);
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Не вдалося завантажити списання");
       setItems(result.items || []);
@@ -37,7 +40,7 @@ const ArrivalAutoModal = create(({ id, shop }) => {
     } finally {
       setLoading(false);
     }
-  }, [shop]);
+  }, [shop, from, to]);
 
   useEffect(() => {
     loadItems();
@@ -61,6 +64,7 @@ const ArrivalAutoModal = create(({ id, shop }) => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          fopId,
           shop: Number(shop),
           type: OPERATION_TYPE.ARRIVAL,
           items: chosenItems.map((item) => ({
@@ -98,7 +102,7 @@ const ArrivalAutoModal = create(({ id, shop }) => {
             {loading && <S.Message>Завантаження списань…</S.Message>}
             {!loading && error && <S.Error>{error}</S.Error>}
             {!loading && !error && items.length === 0 && (
-              <S.Message>За вчора списань з магазину {sourceShop} не знайдено або всі вони вже додані в прихід.</S.Message>
+              <S.Message>За {date} списань з магазину {sourceShop} не знайдено або всі вони вже додані в прихід.</S.Message>
             )}
             {!loading && !error && items.length > 0 && (
               <>
@@ -115,12 +119,14 @@ const ArrivalAutoModal = create(({ id, shop }) => {
                       {item.image && <S.Image src={item.image} alt="" />}
                       <S.Details>
                         <strong>{item.name} · {item.code}</strong>
+                        {from && <span>{new Date(item.createdAt).toLocaleDateString("uk-UA", { timeZone: "Europe/Kyiv" })}</span>}
                         <span>{item.size.map(({ size, q }) => `${size}: ${q}`).join("; ")}</span>
                         {item.missingProduct && <S.Error>Товар не знайдено в каталозі — не можна додати автоматично.</S.Error>}
                       </S.Details>
                     </S.Item>
                   ))}
                 </S.List>
+                <FopSelect value={fopId} onChange={setFopId} disabled={submitting} />
                 <S.Actions>
                   <Button type="button" variant="secondary" onClick={loadItems} disabled={loading || submitting}>Оновити список</Button>
                   <Button type="button" variant="primary" onClick={addToArrival} disabled={!selectedCount || submitting}>

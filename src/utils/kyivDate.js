@@ -21,3 +21,11 @@ export const parseDate = (value) => {
 };
 
 export const kyivStartOfDay = (date) => new Date(date.getTime() - kyivOffsetAt(date));
+
+export function kyivRange(from, to) {
+  const start = parseDate(from);
+  const end = parseDate(to);
+  if (!start || !end || start > end) return null;
+  end.setUTCDate(end.getUTCDate() + 1);
+  return { $gte: kyivStartOfDay(start), $lt: kyivStartOfDay(end) };
+}

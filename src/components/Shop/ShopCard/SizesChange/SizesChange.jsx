@@ -1,4 +1,5 @@
 "use client";
+import FopSelect from "@/components/Shop/FopSelect";
 import { useEffect, useState } from "react";
 import { getSizesList, sizesGroup } from "@/data/sizes";
 import { checkDefects, defectHighlight } from "../../defectHighlight";
@@ -20,6 +21,7 @@ const SizesChange = (props) => (
 );
 
 const SizeForm = ({ item, setProduct, onSuccess, addToCheck, shop, type, comment, destination, staff, isOrder, addBarcodes, actionLabel }) => {
+  const [fopId, setFopId] = useState(null);
   const [group, setGroup] = useState(Number(item.sizesGroup));
   const [savingGroup, setSavingGroup] = useState(false);
   const sizes = getSizesList({ sizesGroup: group });
@@ -182,6 +184,7 @@ const SizeForm = ({ item, setProduct, onSuccess, addToCheck, shop, type, comment
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
+        fopId,
         items,
         shop,
         type,
@@ -276,6 +279,7 @@ const SizeForm = ({ item, setProduct, onSuccess, addToCheck, shop, type, comment
             </div>
           ))}
 
+          {!isOrder && !addToCheck && <FopSelect value={fopId} onChange={setFopId} disabled={isSubmitting} />}
           <Button fullWidth disabled={savingGroup || isSubmitting} onClick={handleSubmit(onSubmit)}>
             {actionLabel ?? buttonText}
           </Button>

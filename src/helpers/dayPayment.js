@@ -6,7 +6,15 @@ export function editablePayment(row) {
     Number.isSafeInteger(row.quantity) && row.quantity !== 0 && row.salePrice > 0;
 }
 
-export const lineTerminal = row => Math.round(Math.abs(row.quantity) * (row.terminal || 0) * 100) / 100;
+// Legacy refunds can have a negative unit amount. Only quantity sets the direction.
+export function movementCents(row) {
+  const quantity = Number(row.quantity || 0);
+  const amount = Math.round(Math.abs(quantity * (row.terminal || 0)) * 100);
+  return amount ? Math.sign(quantity) * amount : 0;
+}
+
+export const lineTerminal = row => Math.abs(movementCents(row)) / 100;
+export const signedTerminal = row => movementCents(row) / 100;
 
 export function splitPayment(row, value) {
   const text = String(value).trim().replace(",", ".");
