@@ -7,7 +7,7 @@ import Size from "./SizeOne";
 import { defectHighlight } from "../Shop/defectHighlight";
 import { Button } from "@/components/ui";
 
-const Sizes = ({ sizes: stock = [], item, isShop, onSelect, info, color='black', shop, isText }) => {
+const Sizes = ({ sizes: stock = [], item, isShop, onSelect, info, color='black', shop, isText, wrapSizes }) => {
   const sizes = info || isShop ? stock : stock.filter(row => Number(row.q) > 0);
   const [selection, setSize] = useState(null);
   const size = sizes.find(row => row.size === selection?.size);
@@ -66,7 +66,7 @@ const Sizes = ({ sizes: stock = [], item, isShop, onSelect, info, color='black',
   }
 
   return (
-    <S.SizesWrapper>
+    <S.SizesWrapper $wrapSizes={wrapSizes}>
     {!!(item.type === 3 ? item.color : sizes?.length) &&  isText && (
         <S.ProductSizes size={info ? 'sm': 'lg'}>
             {item.type === 3
@@ -80,6 +80,7 @@ const Sizes = ({ sizes: stock = [], item, isShop, onSelect, info, color='black',
       )}
 
       <S.SizesContainer
+        $wrapSizes={wrapSizes}
         isNotification={isNotification}
         $reserveInfoSpace={!info && item.type !== 3 && Boolean(sizes?.length)}
       >

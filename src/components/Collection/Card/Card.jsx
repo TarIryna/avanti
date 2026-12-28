@@ -41,7 +41,7 @@ const Card = ({ item }) => {
               </S.PriceContainer>
             )}
           </S.ProductLink>
-          <Sizes sizes={sizes} item={item} isText />
+          <Sizes sizes={sizes} item={item} isText wrapSizes />
         </S.CardWrapper>
       )}
     </>

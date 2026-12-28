@@ -53,6 +53,9 @@ export const ButtonAsk = styled.div`
 `;
 
 export const SizesWrapper = styled.div`
+  ${media.mobile} {
+    ${({ $wrapSizes }) => $wrapSizes && "max-width: 100%;"}
+  }
   display: flex;
   justify-content: center;
   flex-direction: column;
@@ -80,7 +83,11 @@ export const SizesContainer = styled.div`
 
   ${media.mobile} {
     min-width: 0;
-    overflow-x: auto;
+    ${({ $wrapSizes }) => $wrapSizes ? css`
+      flex-wrap: wrap;
+      row-gap: 26px;
+      overflow: visible;
+    ` : "overflow-x: auto;"}
     ${({ $reserveInfoSpace }) => $reserveInfoSpace && "padding-top: 22px;"}
   }
 `;
